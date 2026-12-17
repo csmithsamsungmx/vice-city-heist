@@ -34,6 +34,8 @@ import {
 const soundEngine = {
   muted: false,
   ctx: null,
+  radioTimer: null,
+  radioStep: 0,
   getCtx() {
     if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -46,6 +48,74 @@ const soundEngine = {
   },
   setMuted(m) {
     this.muted = m;
+    if (m) this.stopRadio();
+  },
+  stopRadio() {
+    if (this.radioTimer) {
+      clearInterval(this.radioTimer);
+      this.radioTimer = null;
+    }
+    this.radioStep = 0;
+  },
+  playTone(freq, type = 'triangle', duration = 0.14, gainPeak = 0.06, slideTo = null) {
+    if (this.muted) return;
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + duration);
+    }
+    gain.gain.setValueAtTime(gainPeak, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  },
+  startRadio(station) {
+    this.stopRadio();
+    if (this.muted || !station || station === 'OFF') return;
+    const ctx = this.getCtx();
+    if (!ctx) return;
+
+    // Step tempos & patterns per station
+    const bpm = station === 'LEONIDA HEAT' ? 128 : station === 'FLASH FM 98.5' ? 116 : 92;
+    const stepMs = (60 / bpm / 2) * 1000; // 8th-note groove
+
+    this.radioTimer = setInterval(() => {
+      if (this.muted) {
+        this.stopRadio();
+        return;
+      }
+      const s = this.radioStep % 16;
+
+      if (station === 'FLASH FM 98.5') {
+        // 80s Vice City synthwave bass + neon arpeggio
+        const bass = [110, 110, 110, 110, 87.31, 87.31, 87.31, 87.31, 98, 98, 98, 98, 110, 110, 130.81, 123.47];
+        const arp = [440, 523.25, 659.25, 523.25, 349.23, 440, 523.25, 440, 392, 493.88, 587.33, 493.88, 440, 523.25, 659.25, 783.99];
+        this.playTone(bass[s], 'sawtooth', 0.14, 0.045);
+        this.playTone(arp[s], 'triangle', 0.12, 0.032);
+        if (s % 4 === 0) this.playTone(125, 'sine', 0.14, 0.09, 42);
+      } else if (station === 'LEONIDA HEAT') {
+        // GTA 6 / Miami trap-inspired 808 + sharp hats
+        const sub = [55, 0, 55, 0, 65.41, 0, 0, 55, 49, 0, 49, 0, 58.27, 0, 55, 0];
+        const melody = [440, 0, 0, 523.25, 0, 392, 0, 0, 440, 0, 587.33, 0, 523.25, 0, 392, 0];
+        if (sub[s] > 0) this.playTone(sub[s], 'sine', 0.24, 0.11, 36);
+        if (melody[s] > 0) this.playTone(melody[s], 'square', 0.11, 0.02);
+        if (s % 2 === 1) this.playTone(1800 + (s % 3) * 400, 'triangle', 0.035, 0.014);
+        if (s % 4 === 0) this.playTone(140, 'sine', 0.12, 0.08, 40);
+      } else if (station === 'VICE WAVE 103') {
+        // Chill sunset outrun pads
+        const pad = [220, 0, 261.63, 0, 329.63, 0, 293.66, 0, 196, 0, 246.94, 0, 293.66, 0, 261.63, 0];
+        if (pad[s] > 0) this.playTone(pad[s], 'sine', 0.36, 0.045);
+        if (s % 4 === 0) this.playTone(110, 'triangle', 0.45, 0.055);
+      }
+
+      this.radioStep += 1;
+    }, stepMs);
   },
   playChime(freqStart = 523.25, freqEnd = 783.99, duration = 0.14) {
     if (this.muted) return;
@@ -782,6 +852,118 @@ export default function App() {
   const [shootingStarKey, setShootingStarKey] = useState(0);
   const [intelIndex, setIntelIndex] = useState(0);
 
+  // Secret Easter Egg: Feed Wasif Pizza Mini-Game
+  const [wasifTapCount, setWasifTapCount] = useState(0);
+  const [wasifGameOpen, setWasifGameOpen] = useState(false);
+  const [wasifActive, setWasifActive] = useState(false);
+  const [wasifScore, setWasifScore] = useState(0);
+  const [wasifHighScore, setWasifHighScore] = useState(() => {
+    try {
+      return parseInt(localStorage.getItem('wasif_pizza_highscore') || '0', 10) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [wasifTimeLeft, setWasifTimeLeft] = useState(15);
+  const [wasifPos, setWasifPos] = useState({ x: 50, y: 50 });
+  const [wasifQuote, setWasifQuote] = useState('NO PIZZA!');
+  const [wasifImgErr, setWasifImgErr] = useState(false);
+  const [wasifHitFlash, setWasifHitFlash] = useState(false);
+  const [wasifMouthOpen, setWasifMouthOpen] = useState(false);
+
+  const handleHeaderLogoTap = () => {
+    const next = wasifTapCount + 1;
+    setWasifTapCount(next);
+    if (next >= 5) {
+      setWasifTapCount(0);
+      setWasifGameOpen(true);
+      setWasifActive(false);
+      setWasifTimeLeft(15);
+      setWasifScore(0);
+      setWasifQuote('NO PIZZA!');
+      soundEngine.playChime(523.25, 1046.5, 0.25);
+      triggerEasterToast('SECRET UNLOCKED: FEED WASIF PIZZA!');
+    } else if (next >= 3) {
+      soundEngine.playChime(440 + next * 80, 660 + next * 80, 0.08);
+      triggerEasterToast(`${5 - next} more taps...`);
+    }
+  };
+
+  const startWasifGame = () => {
+    setWasifScore(0);
+    setWasifTimeLeft(15);
+    setWasifActive(true);
+    setWasifQuote('BRO STOP!');
+    setWasifPos({ x: 50, y: 50 });
+    soundEngine.playEngineRev();
+  };
+
+  const handleFeedWasifTap = () => {
+    if (!wasifActive) return;
+    const quotes = ['NO PIZZA!', 'BRO STOP!', 'NOT AGAIN!', 'I HATE CHEESE!', 'WHY?!', 'STOPPP!'];
+    soundEngine.playChime(680, 1180, 0.09);
+    setWasifHitFlash(true);
+    setWasifMouthOpen(true);
+    setTimeout(() => {
+      setWasifHitFlash(false);
+      setWasifMouthOpen(false);
+    }, 240);
+    setWasifScore((s) => {
+      const ns = s + 1;
+      if (ns > wasifHighScore) {
+        setWasifHighScore(ns);
+        try {
+          localStorage.setItem('wasif_pizza_highscore', String(ns));
+        } catch {
+          // ignore
+        }
+      }
+      return ns;
+    });
+    setWasifQuote(quotes[Math.floor(Math.random() * quotes.length)]);
+    setWasifPos({
+      x: 16 + Math.random() * 68,
+      y: 22 + Math.random() * 56
+    });
+  };
+
+  useEffect(() => {
+    if (!wasifActive) return;
+    const timer = setInterval(() => {
+      setWasifTimeLeft((t) => {
+        if (t <= 1) {
+          setWasifActive(false);
+          soundEngine.playChime(320, 180, 0.28);
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [wasifActive]);
+
+  useEffect(() => {
+    if (!wasifActive) return;
+    const mover = setInterval(() => {
+      setWasifPos({
+        x: 16 + Math.random() * 68,
+        y: 22 + Math.random() * 56
+      });
+    }, 1150);
+    return () => clearInterval(mover);
+  }, [wasifActive]);
+
+  useEffect(() => {
+    if (!wasifActive) {
+      setWasifMouthOpen(false);
+      return;
+    }
+    const chomper = setInterval(() => {
+      setWasifMouthOpen((open) => !open);
+    }, 450);
+    return () => clearInterval(chomper);
+  }, [wasifActive]);
+
   const [activePayphoneWeek, setActivePayphoneWeek] = useState(saved?.activePayphoneWeek ?? 1);
   const [payphoneHits, setPayphoneHits] = useState(
     saved?.payphoneHits ?? buildPayphoneHits(region)
@@ -853,26 +1035,16 @@ export default function App() {
   };
 
   const handleCycleRadio = () => {
-    const stations = ['OFF', 'FLASH FM', 'WAVE 103', 'V-ROCK'];
+    const stations = ['OFF', 'FLASH FM 98.5', 'LEONIDA HEAT', 'VICE WAVE 103'];
     const next = stations[(stations.indexOf(radioStation) + 1) % stations.length];
     setRadioStation(next);
-    soundEngine.playChime(440, 660, 0.1);
-    if (next !== 'OFF') triggerEasterToast(`TUNED TO ${next}`);
-  };
-
-  const handleEnterViceCity = () => {
-    soundEngine.playEngineRev();
-    setEnteredCity(true);
-  };
-
-  const handleStoreCardClick = (store) => {
-    soundEngine.playChime(523.25, 659.25, 0.1);
-    if (loggedStoreId === store.id) {
-      setDetailStoreId(store.id);
+    if (next === 'OFF') {
+      soundEngine.stopRadio();
+      soundEngine.playChime(380, 220, 0.1);
+      triggerEasterToast('RADIO OFF');
     } else {
-      setLoginModalStore(store);
-      setPasscodeInput('');
-      setLoginError('');
+      soundEngine.startRadio(next);
+      triggerEasterToast(`NOW PLAYING: ${next}`);
     }
   };
 
@@ -896,6 +1068,23 @@ export default function App() {
     setLoggedStoreId(store.id);
     setDetailStoreId(store.id);
     setLoginModalStore(null);
+  };
+
+  const handleEnterViceCity = () => {
+    soundEngine.playEngineRev();
+    setEnteredCity(true);
+  };
+
+  const handleStoreCardClick = (store) => {
+    if (loggedStoreId === store.id) {
+      soundEngine.playChime(587.33, 880, 0.12);
+      setDetailStoreId(store.id);
+    } else {
+      soundEngine.playChime(440, 659.25, 0.12);
+      setLoginModalStore(store);
+      setPasscodeInput('');
+      setLoginError('');
+    }
   };
 
   const handleWeeklyCheckIn = (storeId) => {
@@ -1569,9 +1758,9 @@ export default function App() {
         <div className="max-w-xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setEnteredCity(false)}
+              onClick={handleHeaderLogoTap}
               className="text-left group cursor-pointer"
-              title="Back to Vice City Splash"
+              title="Vice City Hustle"
             >
               <div className="font-vice text-2xl leading-none tracking-wider bg-gradient-to-r from-white via-[#00f0ff] to-[#ff2a85] bg-clip-text text-transparent">
                 VICE CITY HUSTLE • {region.code}
@@ -1943,47 +2132,30 @@ export default function App() {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="font-vice text-2xl text-white leading-none">{store.pct}%</div>
-                        <div className="text-[10px] font-bold text-[#ffcc00]">
-                          {fyfTier
-                            ? store.cutInReached
-                              ? `$${fyfTier.fyf} FYF CUT`
-                              : 'CUT-IN REQ.'
+                        <div className="font-vice text-2xl text-[#ffcc00] leading-none">
+                          {store.pct}%
+                        </div>
+                        <div className="text-[10px] font-bold text-[#00f0ff]">
+                          {fyfTier && store.cutInReached
+                            ? `$${fyfTier.fyf} FYF SPOT`
+                            : fyfTier
+                            ? 'CUT-IN REQ.'
                             : `${store.repScore.toLocaleString()} REP`}
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-2.5 pt-2 border-t border-white/10">
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-1">
-                          {[25, 50, 75, 100, 125].map((milestone, mIdx) => {
-                            const earned = store.pct >= milestone;
-                            return (
-                              <div key={milestone} className="flex items-center gap-0.5">
-                                <Star
-                                  className={`w-3.5 h-3.5 ${
-                                    earned
-                                      ? 'text-[#ffcc00] fill-[#ffcc00] drop-shadow-[0_0_6px_rgba(255,204,0,0.8)]'
-                                      : 'text-white/20'
-                                  }`}
-                                />
-                                {mIdx < 4 && <span className="w-1 h-[1px] bg-white/15" />}
-                              </div>
-                            );
-                          })}
-                        </div>
-                        <span className="text-[10px] font-extrabold text-[#00f0ff]">
-                          {store.wantedStars}/5 WANTED • {store.availableCharges} NITRO READY
-                        </span>
-                      </div>
-
-                      <div className="h-1.5 w-full bg-[#0c0418] rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-[#ff2a85] via-[#00f0ff] to-[#ffcc00] transition-all duration-500"
-                          style={{ width: `${wantedPct}%` }}
-                        />
-                      </div>
+                    <div className="mt-2 h-2 w-full bg-[#0d051a] rounded-full overflow-hidden border border-white/10">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          store.stretchReached
+                            ? 'bg-gradient-to-r from-[#00f0ff] via-[#ff2a85] to-[#ffcc00]'
+                            : store.cutInReached
+                            ? 'bg-gradient-to-r from-[#ff2a85] to-[#00f0ff]'
+                            : 'bg-[#ff2a85]'
+                        }`}
+                        style={{ width: `${wantedPct}%` }}
+                      />
                     </div>
                   </div>
                 );
@@ -1993,11 +2165,11 @@ export default function App() {
         )}
 
         {/* ----------------------------------------------------------------------
-            VIEW 3: STAR ISLAND VAULT HEIST
+            VIEW 3: VAULT HEIST (CO-OP BOSS BATTLE & SPOT PRIZE LOCKS)
         ---------------------------------------------------------------------- */}
         {activeTab === 'vault' && (
           <section className="space-y-4">
-            <div className="flex items-end justify-between">
+            <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="font-vice text-3xl text-white tracking-wider leading-none">
                   {region.code} STAR ISLAND VAULT
@@ -2006,8 +2178,8 @@ export default function App() {
                   Co-op Vault: break Locks 01–03 for spot prizes (FYF pool is based on % to Target)
                 </p>
               </div>
-              <div className="text-right">
-                <span className="text-[10px] font-extrabold px-2 py-1 rounded bg-[#ff2a85]/20 border border-[#ff2a85] text-[#ff85b8]">
+              <div className="text-right shrink-0">
+                <span className="inline-block whitespace-nowrap text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#ff2a85]/20 border border-[#ff2a85] text-[#ff85b8]">
                   {isDoubleHeatActive ? '25% DOUBLE-HEAT CRIT' : '10% CRIT CHANCE'}
                 </span>
               </div>
@@ -2225,39 +2397,40 @@ export default function App() {
                 {battleLog.map((entry) => (
                   <div
                     key={entry.id}
-                    className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                    className={`rounded-xl p-2.5 border flex items-center justify-between gap-2 ${
                       entry.isCrit
                         ? 'bg-[#ffcc00]/10 border-[#ffcc00]/50'
-                        : 'bg-black/35 border-white/10'
+                        : 'bg-black/30 border-white/10'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-white truncate">
-                        {entry.storeName}{' '}
-                        <span className="text-purple-300/70 font-normal">({entry.car})</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-xs text-white truncate">
+                          {entry.storeName}
+                        </span>
+                        {entry.isCrit && (
+                          <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-[#ffcc00] text-[#120822]">
+                            CRIT!
+                          </span>
+                        )}
                       </div>
-                      <div className="text-[10px] text-purple-200/75">
-                        {entry.damage > 0
-                          ? `Detonated charge on ${entry.lockName}`
-                          : `Reset ${entry.lockName}`}
+                      <div className="text-[10px] text-purple-300/75 truncate">
+                        {entry.car} • {entry.lockName}
                       </div>
                     </div>
-
                     <div className="text-right shrink-0">
-                      {entry.damage > 0 ? (
-                        <span
-                          className={`font-vice text-lg px-2 py-0.5 rounded ${
-                            entry.isCrit
-                              ? 'bg-[#ffcc00] text-[#120822]'
-                              : 'bg-[#ff2a85]/25 text-[#ff85b8]'
-                          }`}
-                        >
-                          -{entry.damage} {entry.isCrit ? 'CRIT!' : 'DMG'}
-                        </span>
-                      ) : (
-                        <span className="font-vice text-sm text-[#00f0ff]">RESET</span>
-                      )}
-                      <div className="text-[9px] text-purple-300/60 mt-0.5">{entry.timestamp}</div>
+                      <div
+                        className={`font-vice text-lg leading-none ${
+                          entry.damage === 0
+                            ? 'text-purple-300'
+                            : entry.isCrit
+                            ? 'text-[#ffcc00]'
+                            : 'text-[#00f0ff]'
+                        }`}
+                      >
+                        {entry.damage > 0 ? `-${entry.damage} HP` : 'RESET'}
+                      </div>
+                      <div className="text-[9px] text-purple-300/60">{entry.timestamp}</div>
                     </div>
                   </div>
                 ))}
@@ -2265,555 +2438,86 @@ export default function App() {
             </div>
           </section>
         )}
+      </main>
 
-        {/* ----------------------------------------------------------------------
-            VIEW 4: TM ADMIN CONSOLE (PASSCODE: 0427)
-        ---------------------------------------------------------------------- */}
-        {activeTab === 'admin' && (
-          <section className="space-y-4">
-            <div className="flex items-end justify-between">
+      {/* SECRET MINI-GAME MODAL: FEED WASIF PIZZA */}
+      {wasifGameOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#180a2e] border-2 border-[#ffcc00] rounded-3xl overflow-hidden shadow-[0_0_40px_rgba(255,204,0,0.45)]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#120822]">
               <div>
-                <h2 className="font-vice text-3xl text-white tracking-wider leading-none">
-                  TM COMMAND CONSOLE
-                </h2>
-                <p className="text-xs text-purple-200/75 mt-0.5">
-                  Territory Manager controls, weekly Google Sheet sync & bounty editor
+                <h3 className="font-vice text-2xl text-[#ffcc00] leading-none tracking-wider">
+                  FEED WASIF PIZZA
+                </h3>
+                <p className="text-[10px] text-purple-200/75 font-semibold">
+                  SECRET ARCADE • HIGH SCORE: {wasifHighScore}
                 </p>
               </div>
-              <Sliders className="w-7 h-7 text-[#ff2a85]" />
+              <button
+                onClick={() => {
+                  setWasifActive(false);
+                  setWasifGameOpen(false);
+                }}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                aria-label="Close Mini-Game"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            {!adminUnlocked ? (
-              <form
-                onSubmit={handleAdminPinSubmit}
-                className="bg-[#180a2e]/95 border border-[#ff2a85]/50 rounded-2xl p-5 space-y-4 text-center shadow-[0_0_30px_rgba(255,42,133,0.2)]"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-[#ff2a85]/20 border border-[#ff2a85] flex items-center justify-center mx-auto text-[#ff2a85]">
-                  <KeyRound className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-vice text-2xl text-white">ENTER TM PASSCODE</h3>
-                  <p className="text-xs text-purple-200/75">
-                    Restricted to Samsung / JB Hi-Fi Territory Management
-                  </p>
-                </div>
+            <div className="flex items-center justify-between px-4 py-2 bg-[#1a0b30] text-xs font-extrabold border-b border-white/10">
+              <span className="text-[#00f0ff]">TIME: {wasifTimeLeft}s</span>
+              <span className="text-[#ff85b8]">{wasifQuote}</span>
+              <span className="text-[#ffcc00]">SCORE: {wasifScore}</span>
+            </div>
 
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={adminPinInput}
-                  onChange={(e) => setAdminPinInput(e.target.value)}
-                  placeholder="••••"
-                  className="w-44 mx-auto block text-center font-vice text-3xl tracking-[0.35em] bg-[#120822] border border-[#00f0ff]/50 rounded-xl py-2.5 text-[#00f0ff] focus:outline-none focus:border-[#ffcc00]"
-                />
-
-                {adminPinError && (
-                  <p className="text-xs font-bold text-[#ff2a85]">{adminPinError}</p>
-                )}
-
+            <div className="relative h-72 bg-gradient-to-b from-[#120822] to-[#230e42] overflow-hidden">
+              {wasifActive ? (
                 <button
-                  type="submit"
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#ff2a85] to-[#ffcc00] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
+                  onClick={handleFeedWasifTap}
+                  style={{ left: `${wasifPos.x}%`, top: `${wasifPos.y}%` }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-150 cursor-pointer active:scale-90"
+                  aria-label="Feed Wasif Pizza"
                 >
-                  UNLOCK COMMAND CONSOLE
-                </button>
-              </form>
-            ) : (
-              <div className="space-y-4">
-                {adminToast && (
-                  <div className="bg-[#00f0ff]/20 border border-[#00f0ff] text-[#00f0ff] px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{adminToast}</span>
-                  </div>
-                )}
-
-                <div className="bg-[#180a2e]/90 border border-[#ffcc00]/45 rounded-2xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-vice text-xl text-[#ffcc00]">
-                      TERRITORY / STATE SILO SWITCHER
-                    </h3>
-                    <span className="text-[10px] font-bold text-purple-200/75">
-                      ACTIVE: {region.label.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {['WA', 'SA', 'NT'].map((code) => (
-                      <button
-                        key={code}
-                        onClick={() => handleSwitchRegion(code)}
-                        className={`py-2 rounded-xl font-vice text-lg tracking-wider border transition cursor-pointer ${
-                          regionCode === code
-                            ? 'bg-[#ffcc00] text-[#120822] border-[#ffcc00]'
-                            : 'bg-black/40 text-purple-200 border-white/15 hover:border-[#00f0ff]'
-                        }`}
-                      >
-                        {code} ({REGION_CONFIGS[code].fleet.length})
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-purple-200/75">
-                    Share state-locked URLs (<code className="text-[#00f0ff]">?state=wa</code>,{' '}
-                    <code className="text-[#00f0ff]">?state=sa</code>,{' '}
-                    <code className="text-[#00f0ff]">?state=nt</code>). Base URL defaults to WA-only.
-                  </p>
-                </div>
-
-                <div className="bg-[#180a2e]/90 border border-[#00f0ff]/40 rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Database className="w-5 h-5 text-[#00f0ff]" />
-                      <h3 className="font-vice text-xl text-white">GOOGLE SHEET LIVE SYNC</h3>
-                    </div>
-                    {syncStatus.lastSynced && (
-                      <span className="text-[10px] font-bold text-emerald-400">
-                        SYNCED {syncStatus.lastSynced}
+                  <div
+                    className={`relative w-16 h-16 rounded-full border-2 border-[#ffcc00] bg-[#1a0b30] flex items-center justify-center shadow-[0_0_20px_rgba(255,204,0,0.5)] overflow-hidden transition-transform duration-150 ${
+                      wasifMouthOpen ? 'scale-y-110 scale-x-95' : 'scale-100'
+                    }`}
+                  >
+                    {!wasifImgErr ? (
+                      <img
+                        src={wasifMouthOpen ? '/wasif-open.png' : '/wasif-closed.png'}
+                        alt="Wasif"
+                        onError={() => setWasifImgErr(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-3xl">{wasifMouthOpen ? '😮' : '😠'}</span>
+                    )}
+                    {wasifHitFlash && (
+                      <span className="absolute inset-0 flex items-center justify-center text-3xl bg-black/40">
+                        🍕
                       </span>
                     )}
                   </div>
-
-                  <div className="text-[11px] text-purple-200/80 bg-black/40 p-2.5 rounded-xl font-mono break-all space-y-1">
-                    <div>Sheet ID: {SHEET_ID}</div>
-                    <div>Tabs: Fleet Register • Sales (GID 230027)</div>
+                </button>
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 space-y-2">
+                  <div className="text-5xl">🍕😠</div>
+                  <div className="font-vice text-2xl text-[#ffcc00]">
+                    {wasifTimeLeft === 0 ? `TIME UP! ${wasifScore} SLICES FED` : 'READY TO ANNOY WASIF?'}
                   </div>
-
-                  <p className="text-xs text-purple-200/90">{syncStatus.message}</p>
-
+                  <p className="text-xs text-purple-200/80 max-w-xs">
+                    Tap Wasif as fast as you can to shove pizza slices in his mouth before the 15s timer runs out.
+                  </p>
                   <button
-                    onClick={handleGoogleSheetSync}
-                    disabled={syncStatus.state === 'syncing'}
-                    className="w-full py-3 rounded-xl bg-[#00f0ff] text-[#120822] font-vice text-xl tracking-wider flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer"
+                    onClick={startWasifGame}
+                    className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#ff2a85] to-[#ffcc00] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
                   >
-                    <RefreshCw
-                      className={`w-5 h-5 ${syncStatus.state === 'syncing' ? 'animate-spin' : ''}`}
-                    />
-                    {syncStatus.state === 'syncing' ? 'SYNCING CSV...' : 'SYNC FLEET & SALES NOW'}
+                    {wasifTimeLeft === 0 ? 'PLAY AGAIN' : 'START GAME'}
                   </button>
                 </div>
-
-                <div className="bg-[#180a2e]/90 border border-[#ffcc00]/40 rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-5 h-5 text-[#ffcc00]" />
-                      <h3 className="font-vice text-xl text-white">WEEKLY PAYPHONE HIT EDITOR</h3>
-                    </div>
-                    <button
-                      onClick={openPayphoneModal}
-                      className="text-[11px] font-bold text-[#ffcc00] underline cursor-pointer"
-                    >
-                      Test Ring
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {[1, 2, 3, 4].map((wk) => (
-                      <button
-                        key={wk}
-                        onClick={() => {
-                          setActivePayphoneWeek(wk);
-                          setPayphoneUnread(true);
-                          soundEngine.playChime(523.25, 783.99, 0.1);
-                        }}
-                        className={`py-1.5 rounded-lg font-vice text-base transition cursor-pointer ${
-                          activePayphoneWeek === wk
-                            ? 'bg-[#ffcc00] text-[#120822]'
-                            : 'bg-black/40 text-purple-200 border border-white/10'
-                        }`}
-                      >
-                        WEEK {wk}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="space-y-2.5 pt-1">
-                    <div>
-                      <label className="text-[10px] font-bold uppercase text-purple-300">
-                        Operation Codename (Week {activePayphoneWeek})
-                      </label>
-                      <input
-                        type="text"
-                        value={payphoneHits[activePayphoneWeek]?.codename || ''}
-                        onChange={(e) =>
-                          handlePayphoneFieldChange(activePayphoneWeek, 'codename', e.target.value)
-                        }
-                        className="w-full mt-1 bg-[#120822] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ffcc00]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] font-bold uppercase text-purple-300">
-                        Mission Directive
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={payphoneHits[activePayphoneWeek]?.target || ''}
-                        onChange={(e) =>
-                          handlePayphoneFieldChange(activePayphoneWeek, 'target', e.target.value)
-                        }
-                        className="w-full mt-1 bg-[#120822] border border-white/15 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ffcc00]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] font-bold uppercase text-purple-300">
-                        Reward Payout
-                      </label>
-                      <input
-                        type="text"
-                        value={payphoneHits[activePayphoneWeek]?.reward || ''}
-                        onChange={(e) =>
-                          handlePayphoneFieldChange(activePayphoneWeek, 'reward', e.target.value)
-                        }
-                        className="w-full mt-1 bg-[#120822] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#00f0ff] font-bold focus:outline-none focus:border-[#ffcc00]"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-[#180a2e]/90 border border-[#ff2a85]/40 rounded-2xl p-4 space-y-3">
-                  <h3 className="font-vice text-xl text-white flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-[#ff2a85]" />
-                    NITRO GRANTS & VAULT OVERRIDE
-                  </h3>
-
-                  <div className="flex gap-2">
-                    <select
-                      value={adminGrantStoreId}
-                      onChange={(e) => setAdminGrantStoreId(e.target.value)}
-                      className="flex-1 bg-[#120822] border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00f0ff]"
-                    >
-                      {stores.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} ({s.car})
-                        </option>
-                      ))}
-                    </select>
-
-                    <button
-                      onClick={handleGrantBonusNitro}
-                      className="px-4 py-2.5 rounded-xl bg-[#00f0ff] text-[#120822] font-vice text-lg tracking-wider shrink-0 cursor-pointer"
-                    >
-                      +1 NITRO
-                    </button>
-                  </div>
-
-                  <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-bold text-white">Star Island Vault HP</div>
-                      <div className="text-[11px] text-purple-300/75">
-                        Current: {vaultHp.toLocaleString()} / {VAULT_MAX_HP.toLocaleString()} HP
-                      </div>
-                    </div>
-                    <button
-                      onClick={handleResetVaultHp}
-                      className="px-4 py-2 rounded-xl bg-[#ff2a85]/20 border border-[#ff2a85] text-[#ff85b8] font-vice text-lg tracking-wider hover:bg-[#ff2a85] hover:text-white transition cursor-pointer"
-                    >
-                      RESET VAULT ({Math.round(VAULT_MAX_HP / 1000)}K)
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-      </main>
-
-      {/* MODAL 1: STORE PASSCODE LOGIN GATE */}
-      {loginModalStore && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#1a0b30] border-2 border-[#00f0ff] rounded-3xl p-5 space-y-4 shadow-[0_0_45px_rgba(0,240,255,0.35)]">
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="font-vice text-sm px-2 py-0.5 rounded bg-[#00f0ff] text-[#120822]">
-                  CREW ACCESS GATE
-                </span>
-                <h3 className="font-vice text-3xl text-white mt-1">{loginModalStore.name}</h3>
-                <p className="text-xs text-[#ff7eb6] font-semibold">{loginModalStore.car}</p>
-              </div>
-              <button
-                onClick={() => setLoginModalStore(null)}
-                className="p-1.5 rounded-full bg-white/10 text-purple-200 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <SupercarVisual
-              imgSrc={loginModalStore.img}
-              flipX={loginModalStore.flipX}
-              styleType={loginModalStore.carStyle}
-              cutInReached={loginModalStore.cutInReached}
-              stretchReached={loginModalStore.stretchReached}
-            />
-
-            <form onSubmit={handlePasscodeSubmit} className="space-y-3">
-              <div>
-                <label className="text-[10px] font-extrabold uppercase tracking-wider text-purple-200">
-                  Enter Store Crew Passcode
-                </label>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={6}
-                  autoFocus
-                  value={passcodeInput}
-                  onChange={(e) => setPasscodeInput(e.target.value)}
-                  placeholder="••••"
-                  className="w-full mt-1 text-center font-vice text-3xl tracking-[0.35em] bg-[#120822] border border-[#ff2a85]/60 rounded-xl py-2.5 text-white focus:outline-none focus:border-[#00f0ff]"
-                />
-              </div>
-
-              {loginError && (
-                <p className="text-[11px] font-bold text-[#ff2a85] text-center">{loginError}</p>
               )}
-
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00f0ff] to-[#ff2a85] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
-              >
-                IGNITE ENGINE & LOG IN
-              </button>
-            </form>
-
-            <button
-              type="button"
-              onClick={() => handleQuickDemoLogin(loginModalStore)}
-              className="w-full py-2 rounded-xl bg-white/5 border border-white/10 text-[11px] font-bold text-purple-300 hover:text-white transition cursor-pointer"
-            >
-              Demo Quick-Unlock (PIN: {loginModalStore.passcode})
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: STORE GARAGE TELEMETRY */}
-      {detailStore && (() => {
-        const currentWeekKey = getWeekKey();
-        const checkInInfo = weeklyCheckIns[detailStore.id] || { lastWeek: '', streak: 0 };
-        const checkedInThisWeek = checkInInfo.lastWeek === currentWeekKey;
-
-        return (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-[#1a0b30] border-2 border-[#ffcc00] rounded-3xl p-5 space-y-3.5 shadow-[0_0_45px_rgba(255,204,0,0.3)] max-h-[90vh] overflow-y-auto">
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="font-vice text-sm px-2 py-0.5 rounded bg-[#ffcc00] text-[#120822]">
-                    CREW GARAGE
-                  </span>
-                  <h3 className="font-vice text-3xl text-white mt-1">{detailStore.name}</h3>
-                  <p className="text-xs text-[#ff7eb6] font-bold">{detailStore.car}</p>
-                </div>
-                <button
-                  onClick={() => setDetailStoreId(null)}
-                  className="p-1.5 rounded-full bg-white/10 text-purple-200 hover:text-white cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <SupercarVisual
-                imgSrc={detailStore.img}
-                flipX={detailStore.flipX}
-                styleType={detailStore.carStyle}
-                cutInReached={detailStore.cutInReached}
-                stretchReached={detailStore.stretchReached}
-              />
-
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div
-                  className={`p-2 rounded-xl border ${
-                    detailStore.cutInReached
-                      ? 'bg-[#00f0ff]/15 border-[#00f0ff] text-[#00f0ff]'
-                      : 'bg-black/40 border-white/10 text-purple-300/60'
-                  }`}
-                >
-                  <div className="text-[10px] font-bold">CUT-IN (MIN.)</div>
-                  <div className="font-vice text-lg">{detailStore.cutInUnits} UNITS</div>
-                  <div className="text-[9px] font-extrabold">
-                    {detailStore.cutInReached ? 'ELIGIBLE' : 'REQUIRED'}
-                  </div>
-                </div>
-
-                <div
-                  className={`p-2 rounded-xl border ${
-                    detailStore.fullReached
-                      ? 'bg-[#ff2a85]/20 border-[#ff2a85] text-white'
-                      : 'bg-black/40 border-white/10 text-purple-300/60'
-                  }`}
-                >
-                  <div className="text-[10px] font-bold">100% TARGET</div>
-                  <div className="font-vice text-lg">{detailStore.fullUnits} UNITS</div>
-                  <div className="text-[9px] font-extrabold">4 WANTED STARS</div>
-                </div>
-
-                <div
-                  className={`p-2 rounded-xl border ${
-                    detailStore.stretchReached
-                      ? 'bg-[#ffcc00]/20 border-[#ffcc00] text-[#ffcc00]'
-                      : 'bg-black/40 border-white/10 text-purple-300/60'
-                  }`}
-                >
-                  <div className="text-[10px] font-bold">+20% STRETCH</div>
-                  <div className="font-vice text-lg">
-                    {Math.round(detailStore.fullUnits * 1.2)} UNITS
-                  </div>
-                  <div className="text-[9px] font-extrabold">
-                    {detailStore.stretchReached ? 'GOLD CHROME' : 'LOCKED'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-black/45 rounded-2xl p-3 border border-white/10 space-y-1.5">
-                <div className="flex justify-between text-xs">
-                  <span className="text-purple-200/80">Next-Gen S-Series Units:</span>
-                  <span className="font-bold text-white">
-                    {detailStore.currentUnits} / {detailStore.fullUnits} UNITS ({detailStore.pct}%)
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-purple-200/80">FYF Pool Eligibility:</span>
-                  <span className={`font-bold ${detailStore.cutInReached ? 'text-emerald-400' : 'text-[#ff85b8]'}`}>
-                    {detailStore.cutInReached ? 'ELIGIBLE (CUT-IN HIT)' : `NEED ${Math.max(0, detailStore.cutInUnits - detailStore.currentUnits)} MORE UNITS`}
-                  </span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-purple-200/80">Wanted Level &amp; Nitro Pool:</span>
-                  <span className="font-bold text-[#00f0ff]">
-                    {detailStore.wantedStars} Stars • {detailStore.availableCharges} Nitro Ready
-                  </span>
-                </div>
-              </div>
-
-              <button
-                onClick={() => handleWeeklyCheckIn(detailStore.id)}
-                disabled={checkedInThisWeek}
-                className={`w-full py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-between transition cursor-pointer ${
-                  checkedInThisWeek
-                    ? 'bg-white/5 border-white/10 text-purple-300/60 cursor-default'
-                    : 'bg-[#00f0ff]/15 border-[#00f0ff] text-[#00f0ff] hover:bg-[#00f0ff]/25'
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <Flame className="w-4 h-4 text-[#ffcc00]" />
-                  {checkedInThisWeek
-                    ? `WEEKLY CHECKED IN • ${checkInInfo.streak}-WK STREAK`
-                    : 'WEEKLY SHIFT CHECK-IN (+3 FREE NITRO)'}
-                </span>
-                <span className="font-vice text-sm">
-                  {checkedInThisWeek ? 'CLAIMED' : '+3 NITRO'}
-                </span>
-              </button>
-
-              <div className="bg-[#120822] border border-dashed border-[#ff2a85]/50 rounded-xl p-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <div className="text-[10px] font-bold text-[#ff85b8] uppercase">
-                    Back-of-House Crew Login PIN
-                  </div>
-                  <div className="text-[11px] text-purple-200/75">
-                    Share with floor team to check in &amp; plant charges
-                  </div>
-                </div>
-                <span className="font-vice text-2xl px-3 py-0.5 rounded-lg bg-[#ff2a85]/20 text-[#ffcc00] border border-[#ffcc00]/40">
-                  {detailStore.passcode}
-                </span>
-              </div>
-
-              <button
-                onClick={() => {
-                  setDetailStoreId(null);
-                  setActiveTab('vault');
-                }}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#ff2a85] to-[#ffcc00] text-[#120822] font-vice text-xl tracking-wider flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Zap className="w-5 h-5 fill-[#120822]" />
-                GO TO VAULT HEIST ({detailStore.availableCharges} NITRO)
-              </button>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* MODAL 3: PAYPHONE HITS */}
-      {payphoneModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#160829] border-2 border-[#ffcc00] rounded-3xl p-5 space-y-4 shadow-[0_0_50px_rgba(255,204,0,0.4)] relative overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-full bg-[#ffcc00]/20 border border-[#ffcc00] flex items-center justify-center text-[#ffcc00]">
-                  <PhoneCall className="w-5 h-5 animate-pulse" />
-                </div>
-                <div>
-                  <div className="text-[10px] font-extrabold tracking-widest text-[#ff2a85]">
-                    INCOMING PAYPHONE TRANSMISSION
-                  </div>
-                  <h3 className="font-vice text-2xl text-white leading-none">
-                    WEEK {activePayphoneWeek} BOUNTY HIT
-                  </h3>
-                </div>
-              </div>
-              <button
-                onClick={() => setPayphoneModalOpen(false)}
-                className="p-1.5 rounded-full bg-white/10 text-purple-200 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="bg-black/50 border border-[#00f0ff]/35 rounded-2xl p-4 flex items-center gap-3.5">
-              {!payphoneImgErr && (
-                <img
-                  src="/payphone.png"
-                  alt="Vice City Payphone Booth"
-                  onError={() => setPayphoneImgErr(true)}
-                  className="w-20 h-28 object-contain shrink-0 drop-shadow-[0_0_16px_rgba(255,42,133,0.75)]"
-                />
-              )}
-
-              <div className="space-y-2 min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  {!fixerImgErr && (
-                    <img
-                      src="/fixer-avatar.png"
-                      alt="The Fixer"
-                      onError={() => setFixerImgErr(true)}
-                      className="w-7 h-7 rounded-full object-cover border border-[#00f0ff] shrink-0"
-                    />
-                  )}
-                  <div className="text-[10px] font-mono text-[#00f0ff] truncate">
-                    {payphoneHits[activePayphoneWeek]?.caller}
-                  </div>
-                </div>
-                <div className="font-vice text-xl sm:text-2xl text-[#ffcc00] tracking-wide leading-tight">
-                  {payphoneHits[activePayphoneWeek]?.codename}
-                </div>
-                <p className="text-xs text-purple-100 leading-relaxed">
-                  {payphoneHits[activePayphoneWeek]?.target}
-                </p>
-                <div className="pt-1.5 border-t border-white/10">
-                  <div className="text-[9px] uppercase font-bold text-purple-300">REWARD PAYOUT</div>
-                  <div className="text-xs font-extrabold text-[#00f0ff] mt-0.5">
-                    {payphoneHits[activePayphoneWeek]?.reward}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => soundEngine.playPayphoneRing()}
-                className="px-4 py-3 rounded-xl bg-white/10 text-[#ffcc00] font-vice text-base tracking-wider cursor-pointer"
-              >
-                RE-RING
-              </button>
-              <button
-                onClick={() => {
-                  soundEngine.playChime(587.33, 880, 0.16);
-                  setPayphoneModalOpen(false);
-                }}
-                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#ffcc00] to-[#ff2a85] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
-              >
-                ACCEPT CONTRACT
-              </button>
             </div>
           </div>
         </div>
