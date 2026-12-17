@@ -198,7 +198,7 @@ const WA_FLEET = [
   { id: 'WA-15', state: 'WA', name: 'Osborne Park', car: 'Cream & Coral Countach', img: '/wa-15.png', carStyle: 'wedge', passcode: '1995', cutInTarget: 75000, fullTarget: 110000, currentSales: 82500 },
   { id: 'WA-16', state: 'WA', name: 'Myaree', car: 'Acid Lime Miura', img: '/wa-16.png', carStyle: 'stratos', passcode: '1996', cutInTarget: 70000, fullTarget: 105000, currentSales: 71400 },
   { id: 'WA-17', state: 'WA', name: 'Claremont Quarter', car: 'Velvet Crimson Esprit', img: '/wa-17.png', carStyle: 'lotus', passcode: '1997', cutInTarget: 70000, fullTarget: 105000, currentSales: 128100 },
-  { id: 'WA-18', state: 'WA', name: 'Armadale', car: 'Comet Gold 959 Turbo', img: '/wa-18.png', carStyle: 'porsche', flipX: true, passcode: '1998', cutInTarget: 65000, fullTarget: 100000, currentSales: 56000 },
+  { id: 'WA-18', state: 'WA', name: 'Armadale', car: 'Comet Gold 959 Turbo', img: '/wa-18.png', carStyle: 'porsche', passcode: '1998', cutInTarget: 65000, fullTarget: 100000, currentSales: 56000 },
   { id: 'WA-19', state: 'WA', name: 'Fremantle', car: 'Neon Orchid V12', img: '/wa-19.png', carStyle: 'wedge', passcode: '1999', cutInTarget: 65000, fullTarget: 100000, currentSales: 79000 },
   { id: 'WA-20', state: 'WA', name: 'Baldivis', car: 'Gulf Midnight & Orange GT', img: '/wa-20.png', carStyle: 'wedge', passcode: '2001', cutInTarget: 60000, fullTarget: 95000, currentSales: 96900 },
   { id: 'WA-21', state: 'WA', name: 'Ellenbrook', car: 'Flamingo Coral Testarossa', img: '/wa-21.png', carStyle: 'ferrari', passcode: '2002', cutInTarget: 60000, fullTarget: 95000, currentSales: 58900 },
@@ -437,35 +437,29 @@ const ViceCityBackdrop = ({
         className="absolute inset-0 w-full h-full object-cover object-center opacity-60 pointer-events-none"
       />
 
+      {/* Decorative Sunset Horizon Glow */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'linear-gradient(180deg, rgba(11, 4, 22, 0.80) 0%, rgba(18, 8, 34, 0.52) 42%, rgba(255, 42, 133, 0.16) 72%, rgba(11, 4, 22, 0.90) 100%)'
+            'linear-gradient(180deg, rgba(16, 12, 36, 0.72) 0%, rgba(45, 22, 72, 0.45) 38%, rgba(255, 112, 92, 0.24) 70%, rgba(16, 12, 36, 0.90) 100%)'
         }}
       />
 
       <svg
-        className="absolute top-14 left-1/2 -translate-x-1/2 w-[340px] sm:w-[480px] opacity-35 pointer-events-none"
+        className="absolute top-10 left-1/2 -translate-x-1/2 w-[380px] sm:w-[540px] opacity-40 pointer-events-none"
         viewBox="0 0 400 220"
         fill="none"
       >
         <defs>
-          <linearGradient id="viceSun" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffcc00" />
-            <stop offset="50%" stopColor="#ff5e62" />
-            <stop offset="100%" stopColor="#ff2a85" />
-          </linearGradient>
-          <mask id="sunStripes">
-            <rect width="400" height="220" fill="white" />
-            <rect y="115" width="400" height="4" fill="black" />
-            <rect y="132" width="400" height="6" fill="black" />
-            <rect y="150" width="400" height="8" fill="black" />
-            <rect y="170" width="400" height="10" fill="black" />
-            <rect y="192" width="400" height="14" fill="black" />
-          </mask>
+          <radialGradient id="leonidaSun" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#fff7d6" />
+            <stop offset="40%" stopColor="#ff9e64" />
+            <stop offset="78%" stopColor="#ff3b7a" />
+            <stop offset="100%" stopColor="#ff3b7a" stopOpacity="0" />
+          </radialGradient>
         </defs>
-        <circle cx="200" cy="185" r="155" fill="url(#viceSun)" mask="url(#sunStripes)" />
+        <circle cx="200" cy="175" r="165" fill="url(#leonidaSun)" />
       </svg>
 
       {shootingStarKey > 0 && (
@@ -621,13 +615,10 @@ const ViceCityBackdrop = ({
       </svg>
 
       <div
-        className="absolute bottom-0 inset-x-0 h-36 opacity-25 pointer-events-none"
+        className="absolute bottom-0 inset-x-0 h-40 opacity-30 pointer-events-none"
         style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(0, 240, 255, 0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 42, 133, 0.55) 1px, transparent 1px)',
-          backgroundSize: '36px 18px',
-          transform: 'perspective(260px) rotateX(62deg)',
-          transformOrigin: 'bottom center'
+          background:
+            'linear-gradient(180deg, transparent 0%, rgba(255, 59, 122, 0.22) 55%, rgba(0, 240, 255, 0.28) 100%)'
         }}
       />
     </div>
@@ -847,7 +838,7 @@ export default function App() {
   const [nightVisionMode, setNightVisionMode] = useState(false);
   const [cheatTapCount, setCheatTapCount] = useState(0);
   const [cheatCashRain, setCheatCashRain] = useState(false);
-  const [radioStation, setRadioStation] = useState('OFF');
+  const [radioStation, setRadioStation] = useState('LEONIDA HEAT');
   const [easterToast, setEasterToast] = useState('');
   const [shootingStarKey, setShootingStarKey] = useState(0);
   const [intelIndex, setIntelIndex] = useState(0);
@@ -1035,7 +1026,7 @@ export default function App() {
   };
 
   const handleCycleRadio = () => {
-    const stations = ['OFF', 'FLASH FM 98.5', 'LEONIDA HEAT', 'VICE WAVE 103'];
+    const stations = ['LEONIDA HEAT', 'VICE WAVE 103', 'FLASH FM 98.5', 'OFF'];
     const next = stations[(stations.indexOf(radioStation) + 1) % stations.length];
     setRadioStation(next);
     if (next === 'OFF') {
@@ -1623,7 +1614,7 @@ export default function App() {
               VICE CITY HUSTLE
             </h1>
             <p className="font-vice text-2xl sm:text-3xl text-[#00f0ff] tracking-widest drop-shadow-[0_0_12px_rgba(0,240,255,0.95)]">
-              THE S-SERIES REWARD ({region.label.toUpperCase()})
+              LEONIDA 2026 • S-SERIES REWARD ({region.label.toUpperCase()})
             </p>
           </div>
 
@@ -2438,7 +2429,411 @@ export default function App() {
             </div>
           </section>
         )}
+
+        {/* ----------------------------------------------------------------------
+            VIEW 4: TM ADMIN COMMAND CONSOLE (PASSCODE: 0427)
+        ---------------------------------------------------------------------- */}
+        {activeTab === 'admin' && (
+          <section className="space-y-4">
+            <div className="flex items-end justify-between">
+              <div>
+                <h2 className="font-vice text-3xl text-white tracking-wider leading-none">
+                  TM COMMAND CONSOLE
+                </h2>
+                <p className="text-xs text-purple-200/75 mt-0.5">
+                  Region switcher, weekly Google Sheet sync &amp; Payphone Hit controls
+                </p>
+              </div>
+              <Sliders className="w-7 h-7 text-[#00f0ff]" />
+            </div>
+
+            {!adminUnlocked ? (
+              <form
+                onSubmit={handleAdminPinSubmit}
+                className="bg-[#180a2e]/95 border-2 border-[#00f0ff]/60 rounded-3xl p-5 space-y-3 text-center"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-[#00f0ff]/15 border border-[#00f0ff]/50 flex items-center justify-center mx-auto">
+                  <KeyRound className="w-6 h-6 text-[#00f0ff]" />
+                </div>
+                <div className="font-vice text-2xl text-[#ffcc00] tracking-wider">
+                  ENTER TM PASSCODE
+                </div>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={adminPinInput}
+                  onChange={(e) => setAdminPinInput(e.target.value)}
+                  placeholder="••••"
+                  className="w-36 mx-auto block text-center tracking-[0.4em] font-vice text-3xl bg-[#120822] border border-[#00f0ff]/50 rounded-xl py-2 text-white focus:outline-none focus:border-[#ffcc00]"
+                />
+                {adminPinError && (
+                  <p className="text-[11px] font-bold text-[#ff2a85]">{adminPinError}</p>
+                )}
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00f0ff] to-[#ff2a85] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
+                >
+                  UNLOCK CONSOLE
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-4">
+                {adminToast && (
+                  <div className="bg-[#120822] border border-[#ffcc00] text-[#ffcc00] text-xs font-extrabold text-center py-2 px-3 rounded-xl">
+                    {adminToast}
+                  </div>
+                )}
+
+                {/* Territory Switcher */}
+                <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-vice text-lg text-[#00f0ff] tracking-wider">
+                      TERRITORY SWITCHER (SILOED)
+                    </span>
+                    <button
+                      onClick={() => setAdminUnlocked(false)}
+                      className="text-[10px] font-bold text-purple-300 hover:text-white cursor-pointer"
+                    >
+                      Lock Console
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['WA', 'SA', 'NT'].map((code) => (
+                      <button
+                        key={code}
+                        onClick={() => handleSwitchRegion(code)}
+                        className={`py-2.5 rounded-xl font-vice text-lg tracking-wider border transition cursor-pointer ${
+                          regionCode === code
+                            ? 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#ffcc00]'
+                            : 'bg-black/30 border-white/10 text-purple-200 hover:border-white/30'
+                        }`}
+                      >
+                        {code} ({REGION_CONFIGS[code].fleet.length})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Google Sheet Sync */}
+                <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-vice text-lg text-[#ffcc00] tracking-wider flex items-center gap-1.5">
+                      <Database className="w-4 h-4" /> WEEKLY GOOGLE SHEET SYNC
+                    </span>
+                    {syncStatus.lastSynced && (
+                      <span className="text-[10px] text-purple-300/80">
+                        Last: {syncStatus.lastSynced}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-purple-200/80">{syncStatus.message}</p>
+                  <button
+                    onClick={handleGoogleSheetSync}
+                    disabled={syncStatus.state === 'syncing'}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#ff2a85] to-[#ffcc00] text-[#120822] font-vice text-lg tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`w-4 h-4 ${syncStatus.state === 'syncing' ? 'animate-spin' : ''}`}
+                    />
+                    {syncStatus.state === 'syncing' ? 'SYNCING...' : 'SYNC FLEET & SALES NOW'}
+                  </button>
+                </div>
+
+                {/* Grant Bonus Nitro & Reset Vault */}
+                <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-3">
+                  <span className="font-vice text-lg text-[#00f0ff] tracking-wider block">
+                    VAULT &amp; NITRO CONTROLS
+                  </span>
+                  <div className="flex gap-2">
+                    <select
+                      value={adminGrantStoreId}
+                      onChange={(e) => setAdminGrantStoreId(e.target.value)}
+                      className="flex-1 bg-[#120822] border border-white/15 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-[#00f0ff]"
+                    >
+                      {stores.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={handleGrantBonusNitro}
+                      className="px-3.5 py-2 rounded-xl bg-[#00f0ff] text-[#120822] font-vice text-base tracking-wider cursor-pointer shrink-0"
+                    >
+                      +1 NITRO
+                    </button>
+                  </div>
+                  <button
+                    onClick={handleResetVaultHp}
+                    className="w-full py-2 rounded-xl bg-[#ff2a85]/20 border border-[#ff2a85] text-[#ff85b8] font-vice text-base tracking-wider hover:bg-[#ff2a85]/30 transition cursor-pointer"
+                  >
+                    RESET {region.code} VAULT TO {VAULT_MAX_HP.toLocaleString()} HP
+                  </button>
+                </div>
+
+                {/* Weekly Payphone Hit Editor */}
+                <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-vice text-lg text-[#ffcc00] tracking-wider flex items-center gap-1.5">
+                      <Phone className="w-4 h-4" /> WEEKLY PAYPHONE HITS
+                    </span>
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4].map((wk) => (
+                        <button
+                          key={wk}
+                          onClick={() => {
+                            setActivePayphoneWeek(wk);
+                            setPayphoneUnread(true);
+                          }}
+                          className={`px-2 py-0.5 rounded text-[10px] font-extrabold cursor-pointer ${
+                            activePayphoneWeek === wk
+                              ? 'bg-[#ffcc00] text-[#120822]'
+                              : 'bg-white/10 text-purple-200'
+                          }`}
+                        >
+                          WK {wk}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={payphoneHits[activePayphoneWeek]?.codename || ''}
+                    onChange={(e) =>
+                      handlePayphoneFieldChange(activePayphoneWeek, 'codename', e.target.value)
+                    }
+                    placeholder="Mission Codename"
+                    className="w-full bg-[#120822] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#ffcc00]"
+                  />
+                  <textarea
+                    rows={2}
+                    value={payphoneHits[activePayphoneWeek]?.target || ''}
+                    onChange={(e) =>
+                      handlePayphoneFieldChange(activePayphoneWeek, 'target', e.target.value)
+                    }
+                    placeholder="Mission Target"
+                    className="w-full bg-[#120822] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#ffcc00]"
+                  />
+                  <input
+                    type="text"
+                    value={payphoneHits[activePayphoneWeek]?.reward || ''}
+                    onChange={(e) =>
+                      handlePayphoneFieldChange(activePayphoneWeek, 'reward', e.target.value)
+                    }
+                    placeholder="Mission Reward"
+                    className="w-full bg-[#120822] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#ffcc00]"
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+        )}
       </main>
+
+      {/* STORE PIN LOGIN MODAL */}
+      {loginModalStore && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-[#180a2e] border-2 border-[#00f0ff] rounded-3xl p-5 space-y-4 shadow-[0_0_40px_rgba(0,240,255,0.35)]">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-vice text-2xl text-white leading-none">
+                  {loginModalStore.name}
+                </h3>
+                <p className="text-[11px] font-semibold text-[#ff7eb6] mt-0.5">
+                  {loginModalStore.car}
+                </p>
+              </div>
+              <button
+                onClick={() => setLoginModalStore(null)}
+                className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
+                aria-label="Close PIN Modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePasscodeSubmit} className="space-y-3 text-center">
+              <p className="text-xs text-purple-200/85">
+                Enter your store&apos;s 4-digit PIN to view your private unit target &amp; claim your Weekly Check-In.
+              </p>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                value={passcodeInput}
+                onChange={(e) => setPasscodeInput(e.target.value)}
+                placeholder="••••"
+                autoFocus
+                className="w-36 mx-auto block text-center tracking-[0.4em] font-vice text-3xl bg-[#120822] border border-[#00f0ff]/60 rounded-xl py-2 text-white focus:outline-none focus:border-[#ffcc00]"
+              />
+              {loginError && (
+                <p className="text-[11px] font-bold text-[#ff2a85]">{loginError}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00f0ff] to-[#ff2a85] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
+              >
+                UNLOCK GARAGE
+              </button>
+            </form>
+
+            <button
+              onClick={() => handleQuickDemoLogin(loginModalStore)}
+              className="w-full py-2 rounded-xl bg-white/5 border border-white/15 text-[10px] font-bold text-purple-200/80 hover:text-white cursor-pointer"
+            >
+              Demo Preview (Skip PIN)
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* PIN-LOCKED CREW GARAGE DETAIL MODAL */}
+      {detailStore && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#180a2e] border-2 border-[#ffcc00] rounded-3xl overflow-hidden shadow-[0_0_40px_rgba(255,204,0,0.35)]">
+            <div className="flex items-start justify-between px-4 py-3 bg-[#120822] border-b border-white/10">
+              <div>
+                <div className="text-[10px] font-extrabold text-[#00f0ff] uppercase tracking-widest">
+                  PRIVATE CREW GARAGE
+                </div>
+                <h3 className="font-vice text-2xl text-white leading-none mt-0.5">
+                  {detailStore.name}
+                </h3>
+                <p className="text-[11px] font-semibold text-[#ff7eb6]">{detailStore.car}</p>
+              </div>
+              <button
+                onClick={() => setDetailStoreId(null)}
+                className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
+                aria-label="Close Garage"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-4">
+              <SupercarVisual
+                imgSrc={detailStore.img}
+                flipX={detailStore.flipX}
+                styleType={detailStore.carStyle}
+                cutInReached={detailStore.cutInReached}
+                stretchReached={detailStore.stretchReached}
+                size="hero"
+              />
+
+              {/* Private Unit Progress (Only visible inside PIN-locked Garage) */}
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="bg-[#120822] border border-white/10 rounded-xl p-2.5">
+                  <div className="text-[9px] font-bold text-purple-300/75 uppercase">Current</div>
+                  <div className="font-vice text-2xl text-[#00f0ff]">{detailStore.currentUnits}</div>
+                  <div className="text-[9px] text-purple-300/70">UNITS</div>
+                </div>
+                <div className="bg-[#120822] border border-white/10 rounded-xl p-2.5">
+                  <div className="text-[9px] font-bold text-purple-300/75 uppercase">Cut-In Min.</div>
+                  <div className="font-vice text-2xl text-[#ff85b8]">{detailStore.cutInUnits}</div>
+                  <div className="text-[9px] text-purple-300/70">UNITS</div>
+                </div>
+                <div className="bg-[#120822] border border-white/10 rounded-xl p-2.5">
+                  <div className="text-[9px] font-bold text-purple-300/75 uppercase">Full Target</div>
+                  <div className="font-vice text-2xl text-[#ffcc00]">{detailStore.fullUnits}</div>
+                  <div className="text-[9px] text-purple-300/70">UNITS</div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between bg-[#120822] border border-white/10 rounded-xl px-3 py-2 text-xs">
+                <span className="font-bold text-white">{detailStore.pct}% TO TARGET</span>
+                <span
+                  className={`font-extrabold ${
+                    detailStore.cutInReached ? 'text-[#00f0ff]' : 'text-[#ff85b8]'
+                  }`}
+                >
+                  {detailStore.cutInReached ? '● ELIGIBLE FOR FYF POOL' : '● HIT CUT-IN TO QUALIFY'}
+                </span>
+              </div>
+
+              {/* Weekly Shift Check-In (+3 Free Nitro) */}
+              {(() => {
+                const alreadyCheckedIn =
+                  (weeklyCheckIns[detailStore.id]?.lastWeek || '') === getWeekKey();
+                return (
+                  <button
+                    onClick={() => handleWeeklyCheckIn(detailStore.id)}
+                    disabled={alreadyCheckedIn}
+                    className={`w-full py-3 rounded-xl font-vice text-xl tracking-wider flex items-center justify-center gap-2 transition cursor-pointer ${
+                      alreadyCheckedIn
+                        ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 cursor-default'
+                        : 'bg-gradient-to-r from-[#ff2a85] to-[#ffcc00] text-[#120822] shadow-[0_0_20px_rgba(255,42,133,0.45)]'
+                    }`}
+                  >
+                    {alreadyCheckedIn ? (
+                      <>
+                        <CheckCircle2 className="w-5 h-5" />
+                        WEEKLY CHECK-IN CLAIMED
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="w-5 h-5 fill-current" />
+                        WEEKLY CHECK-IN (+3 FREE NITRO)
+                      </>
+                    )}
+                  </button>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PAYPHONE HIT MODAL */}
+      {payphoneModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#180a2e] border-2 border-[#ffcc00] rounded-3xl overflow-hidden shadow-[0_0_40px_rgba(255,204,0,0.45)]">
+            <div className="flex items-center justify-between px-4 py-3 bg-[#120822] border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <PhoneCall className="w-5 h-5 text-[#ffcc00]" />
+                <div>
+                  <div className="text-[10px] font-extrabold text-[#00f0ff] uppercase tracking-widest">
+                    WEEK {activePayphoneWeek} DIRECTIVE
+                  </div>
+                  <h3 className="font-vice text-2xl text-[#ffcc00] leading-none">
+                    {payphoneHits[activePayphoneWeek]?.codename || 'PAYPHONE HIT'}
+                  </h3>
+                </div>
+              </div>
+              <button
+                onClick={() => setPayphoneModalOpen(false)}
+                className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
+                aria-label="Close Payphone Hit"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="text-[10px] font-bold text-[#ff85b8] tracking-widest uppercase">
+                {payphoneHits[activePayphoneWeek]?.caller}
+              </div>
+              <p className="text-sm text-purple-100 leading-relaxed bg-[#120822] border border-white/10 rounded-2xl p-3.5">
+                {payphoneHits[activePayphoneWeek]?.target}
+              </p>
+              <div className="flex items-center justify-between bg-[#ffcc00]/15 border border-[#ffcc00]/60 rounded-xl px-3.5 py-2.5">
+                <span className="text-[10px] font-extrabold text-[#ffcc00] uppercase">
+                  MISSION REWARD
+                </span>
+                <span className="font-vice text-lg text-white">
+                  {payphoneHits[activePayphoneWeek]?.reward}
+                </span>
+              </div>
+              <button
+                onClick={() => setPayphoneModalOpen(false)}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00f0ff] to-[#ff2a85] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
+              >
+                COPY THAT — BACK TO HUSTLE
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* SECRET MINI-GAME MODAL: FEED WASIF PIZZA */}
       {wasifGameOpen && (
