@@ -210,7 +210,7 @@ function getInitialRegionCode() {
   return REGION_CONFIGS[paramState] ? paramState : 'WA';
 }
 
-function buildVaultLocks(vaultMaxHp, poolTotal) {
+function buildVaultLocks(vaultMaxHp) {
   const step1 = Math.round((vaultMaxHp * 2) / 3);
   const step2 = Math.round(vaultMaxHp / 3);
   return [
@@ -230,7 +230,7 @@ function buildVaultLocks(vaultMaxHp, poolTotal) {
       id: 3,
       name: 'LOCK 03: STAR ISLAND MAIN VAULT',
       thresholdMin: 0,
-      briefcasePrize: `BRIEFCASE #3: UNLOCKS $${poolTotal.toLocaleString()} FYF POOL!`
+      briefcasePrize: 'BRIEFCASE #3: TM FLOOR TAKEOVER (2HR DEMO COVER + COFFEES)'
     }
   ];
 }
@@ -261,7 +261,7 @@ const buildPayphoneHits = (region) => ({
     week: 4,
     codename: 'OPERATION: FINAL GETAWAY',
     caller: 'BOSS // STAR ISLAND VAULT ROOF',
-    target: `All hands on deck before June 27: breach the remaining ${region.vaultMaxHp.toLocaleString()} HP Vault to unlock the $${region.poolTotal.toLocaleString()} FYF Reward Pool!`,
+    target: `All hands on deck before June 27: hit your Cut-In minimum to qualify for the $${region.poolTotal.toLocaleString()} FYF Reward Pool and crack the final vault lock!`,
     reward: `$${region.poolTotal.toLocaleString()} FILL YOUR FRIDGE POOL`
   }
 });
@@ -308,21 +308,21 @@ const BrandLogosBar = ({ regionCode = 'WA' }) => {
 const HowToPlayStrip = () => (
   <div className="grid grid-cols-3 gap-1.5 text-center">
     <div className="bg-[#120822]/90 border border-[#00f0ff]/35 rounded-xl py-2 px-1.5">
-      <div className="font-vice text-sm text-[#00f0ff] tracking-wide">1. SELL S-SERIES</div>
+      <div className="font-vice text-sm text-[#00f0ff] tracking-wide">1. HIT CUT-IN</div>
       <div className="text-[9px] text-purple-200/80 font-semibold leading-tight mt-0.5">
-        Hit unit milestones (updated weekly)
+        Reach min. units to qualify (syncs weekly)
       </div>
     </div>
     <div className="bg-[#120822]/90 border border-[#ff2a85]/35 rounded-xl py-2 px-1.5">
-      <div className="font-vice text-sm text-[#ff85b8] tracking-wide">2. CHECK IN</div>
+      <div className="font-vice text-sm text-[#ff85b8] tracking-wide">2. WEEKLY CHECK-IN</div>
       <div className="text-[9px] text-purple-200/80 font-semibold leading-tight mt-0.5">
-        Daily shift tap = +1 Nitro
+        Once a week = +3 Free Nitro
       </div>
     </div>
     <div className="bg-[#120822]/90 border border-[#ffcc00]/35 rounded-xl py-2 px-1.5">
-      <div className="font-vice text-sm text-[#ffcc00] tracking-wide">3. CRACK VAULT</div>
+      <div className="font-vice text-sm text-[#ffcc00] tracking-wide">3. VAULT &amp; FYF POOL</div>
       <div className="text-[9px] text-purple-200/80 font-semibold leading-tight mt-0.5">
-        Unlock FYF Reward Pool
+        Top eligible crews win FYF
       </div>
     </div>
   </div>
@@ -693,6 +693,13 @@ function parseNumeric(val, fallback = 0) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+function getWeekKey() {
+  const now = new Date();
+  const onejan = new Date(now.getFullYear(), 0, 1);
+  const weekNum = Math.ceil(((now - onejan) / 86400000 + onejan.getDay() + 1) / 7);
+  return `${now.getFullYear()}-W${weekNum}`;
+}
+
 // ============================================================================
 // 5. MAIN APPLICATION COMPONENT
 // ============================================================================
@@ -702,8 +709,8 @@ export default function App() {
   const VAULT_MAX_HP = region.vaultMaxHp;
   const TOP5_FYF_SPLIT = region.fyfSplit;
   const INITIAL_VAULT_LOCKS = useMemo(
-    () => buildVaultLocks(region.vaultMaxHp, region.poolTotal),
-    [region.vaultMaxHp, region.poolTotal]
+    () => buildVaultLocks(region.vaultMaxHp),
+    [region.vaultMaxHp]
   );
 
   const STORAGE_KEY = `vice_city_hustle_${region.code.toLowerCase()}_v3`;
@@ -734,7 +741,7 @@ export default function App() {
 
   const [bonusCharges, setBonusCharges] = useState(saved?.bonusCharges ?? {});
   const [spentCharges, setSpentCharges] = useState(saved?.spentCharges ?? {});
-  const [dailyCheckIns, setDailyCheckIns] = useState(saved?.dailyCheckIns ?? {});
+  const [weeklyCheckIns, setWeeklyCheckIns] = useState(saved?.weeklyCheckIns ?? {});
 
   const [vaultHp, setVaultHp] = useState(saved?.vaultHp ?? region.vaultMaxHp);
   const [plantedCharges, setPlantedCharges] = useState([]);
@@ -891,20 +898,20 @@ export default function App() {
     setLoginModalStore(null);
   };
 
-  const handleDailyCheckIn = (storeId) => {
-    const todayKey = new Date().toISOString().slice(0, 10);
-    const existing = dailyCheckIns[storeId] || { lastDate: '', streak: 0 };
-    if (existing.lastDate === todayKey) return;
+  const handleWeeklyCheckIn = (storeId) => {
+    const currentWeekKey = getWeekKey();
+    const existing = weeklyCheckIns[storeId] || { lastWeek: '', streak: 0 };
+    if (existing.lastWeek === currentWeekKey) return;
     soundEngine.playNitroBoost();
-    setDailyCheckIns((prev) => ({
+    setWeeklyCheckIns((prev) => ({
       ...prev,
-      [storeId]: { lastDate: todayKey, streak: existing.streak + 1 }
+      [storeId]: { lastWeek: currentWeekKey, streak: existing.streak + 1 }
     }));
     setBonusCharges((prev) => ({
       ...prev,
-      [storeId]: (prev[storeId] || 0) + 1
+      [storeId]: (prev[storeId] || 0) + 3
     }));
-    triggerEasterToast('SHIFT CHECK-IN CLAIMED! +1 FREE NITRO CHARGE.');
+    triggerEasterToast('WEEKLY CHECK-IN CLAIMED! +3 FREE NITRO CHARGES.');
   };
 
   const handleSwitchRegion = (nextCode) => {
@@ -928,7 +935,7 @@ export default function App() {
     setLoggedStoreId(nextSaved?.loggedStoreId ?? null);
     setBonusCharges(nextSaved?.bonusCharges ?? {});
     setSpentCharges(nextSaved?.spentCharges ?? {});
-    setDailyCheckIns(nextSaved?.dailyCheckIns ?? {});
+    setWeeklyCheckIns(nextSaved?.weeklyCheckIns ?? {});
     setVaultHp(nextSaved?.vaultHp ?? target.vaultMaxHp);
     setLockBreakers(nextSaved?.lockBreakers ?? {});
     setPlantedCharges([]);
@@ -960,7 +967,7 @@ export default function App() {
           loggedStoreId,
           bonusCharges,
           spentCharges,
-          dailyCheckIns,
+          weeklyCheckIns,
           vaultHp,
           lockBreakers,
           battleLog,
@@ -979,7 +986,7 @@ export default function App() {
     loggedStoreId,
     bonusCharges,
     spentCharges,
-    dailyCheckIns,
+    weeklyCheckIns,
     vaultHp,
     lockBreakers,
     battleLog,
@@ -1071,15 +1078,15 @@ export default function App() {
       );
     }
     items.push(
-      `BREACH THE ${VAULT_MAX_HP.toLocaleString()} HP ${region.code} VAULT BY JUNE 27 TO UNLOCK THE $${region.poolTotal.toLocaleString()} FYF REWARD POOL`
+      `ELIGIBILITY: HIT YOUR CUT-IN MINIMUM TO QUALIFY FOR THE $${region.poolTotal.toLocaleString()} ${region.code} FYF REWARD POOL`
     );
     items.push(
       isDoubleHeatActive
         ? 'WEEKEND DOUBLE-HEAT: 25% CRITICAL HIT ODDS ON ALL VAULT CHARGES!'
-        : 'DAILY SHIFT CHECK-IN: +1 FREE NITRO • UNIT SALES SYNC WEEKLY'
+        : 'WEEKLY SHIFT CHECK-IN: +3 FREE NITRO • UNIT SALES SYNC WEEKLY'
     );
     return items;
-  }, [rankedStores, battleLog, isDoubleHeatActive, region, VAULT_MAX_HP]);
+  }, [rankedStores, battleLog, isDoubleHeatActive, region]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1456,9 +1463,8 @@ export default function App() {
             <p className="text-xs text-purple-100/90 leading-relaxed">
               Rewarding our JB Hi-Fi {region.code} partners for supporting the{' '}
               <span className="text-[#ffcc00] font-bold">Next-Gen Galaxy S-Series (NDA)</span> launch.
-              Track your store&apos;s <span className="text-[#00f0ff] font-bold">unit target</span> (updated weekly), check in daily for bonus Nitro, and breach the{' '}
-              <span className="text-white font-bold">{VAULT_MAX_HP.toLocaleString()} HP Vault</span> to unlock the{' '}
-              <span className="text-[#ffcc00] font-bold">${region.poolTotal.toLocaleString()} Fill Your Fridge Reward Pool</span>.
+              Hit your store&apos;s <span className="text-[#00f0ff] font-bold">Cut-In minimum unit target</span> to be eligible for the{' '}
+              <span className="text-[#ffcc00] font-bold">${region.poolTotal.toLocaleString()} Fill Your Fridge Reward Pool</span> (split across the Top {TOP5_FYF_SPLIT.length} eligible crews by % to Target).
             </p>
 
             <HowToPlayStrip />
@@ -1646,7 +1652,7 @@ export default function App() {
         </button>
 
         {/* ----------------------------------------------------------------------
-            VIEW 1: CREW GARAGE (WITH 3-STEP STRIP & UNIT TARGETS)
+            VIEW 1: CREW GARAGE (PUBLIC % ONLY • UNITS HIDDEN BEHIND PIN)
         ---------------------------------------------------------------------- */}
         {activeTab === 'fleet' && (
           <section className="space-y-3.5">
@@ -1766,7 +1772,7 @@ export default function App() {
                           }`}
                         >
                           {store.cutInReached
-                            ? '● UNDERGLOW ACTIVE'
+                            ? '● CUT-IN HIT (ELIGIBLE)'
                             : '● UNLOCKING CUT-IN'}
                         </span>
 
@@ -1798,7 +1804,7 @@ export default function App() {
         )}
 
         {/* ----------------------------------------------------------------------
-            VIEW 2: TURF RANK LEADERBOARD & FYF REWARD SPLIT
+            VIEW 2: TURF RANK LEADERBOARD & FYF REWARD SPLIT (CUT-IN ELIGIBLE)
         ---------------------------------------------------------------------- */}
         {activeTab === 'leaderboard' && (
           <section className="space-y-4">
@@ -1808,7 +1814,7 @@ export default function App() {
                   {region.code} TURF RANK & ${region.poolTotal.toLocaleString()} FYF POOL
                 </h2>
                 <p className="text-xs text-purple-200/75 mt-0.5">
-                  Breaching the {VAULT_MAX_HP.toLocaleString()} HP Vault unlocks the $
+                  Stores must hit their <strong className="text-[#00f0ff]">Cut-In minimum</strong> to be eligible for the $
                   {region.poolTotal.toLocaleString()} Fill Your Fridge Reward Pool
                 </p>
               </div>
@@ -1818,16 +1824,10 @@ export default function App() {
             <div className="bg-[#180a2e]/92 border border-[#ffcc00]/45 rounded-2xl p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-vice text-base text-[#ffcc00] tracking-wider">
-                  VAULT REWARD PAYOUT: ${region.poolTotal.toLocaleString()} FILL YOUR FRIDGE
+                  FYF REWARD POOL: ${region.poolTotal.toLocaleString()} (TOP {TOP5_FYF_SPLIT.length} ELIGIBLE)
                 </span>
-                <span
-                  className={`text-[9px] font-extrabold px-2 py-0.5 rounded ${
-                    vaultHp === 0
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
-                      : 'bg-[#ff2a85]/20 text-[#ff85b8] border border-[#ff2a85]/50'
-                  }`}
-                >
-                  {vaultHp === 0 ? 'UNLOCKED!' : `${vaultHp.toLocaleString()} HP LEFT`}
+                <span className="text-[9px] font-extrabold px-2 py-0.5 rounded bg-[#00f0ff]/20 text-[#00f0ff] border border-[#00f0ff]/50">
+                  CUT-IN MIN. REQUIRED
                 </span>
               </div>
               <div
@@ -1885,7 +1885,7 @@ export default function App() {
                         </div>
                       </div>
                       <div className="mt-1 pt-1 border-t border-white/10 text-[10px] font-bold text-[#00f0ff]">
-                        ${prizeAmount} FYF SPOT
+                        {podiumStore.cutInReached ? `$${prizeAmount} FYF SPOT` : 'CUT-IN REQ.'}
                       </div>
                     </div>
                   );
@@ -1905,7 +1905,7 @@ export default function App() {
                     className={`rounded-2xl p-3 bg-[#180a2e]/90 border ${
                       store.id === loggedStoreId
                         ? 'border-[#00f0ff] shadow-[0_0_15px_rgba(0,240,255,0.25)]'
-                        : fyfTier
+                        : fyfTier && store.cutInReached
                         ? 'border-[#ffcc00]/55'
                         : 'border-white/12'
                     }`}
@@ -1945,7 +1945,11 @@ export default function App() {
                       <div className="text-right shrink-0">
                         <div className="font-vice text-2xl text-white leading-none">{store.pct}%</div>
                         <div className="text-[10px] font-bold text-[#ffcc00]">
-                          {fyfTier ? `$${fyfTier.fyf} FYF CUT` : `${store.repScore.toLocaleString()} REP`}
+                          {fyfTier
+                            ? store.cutInReached
+                              ? `$${fyfTier.fyf} FYF CUT`
+                              : 'CUT-IN REQ.'
+                            : `${store.repScore.toLocaleString()} REP`}
                         </div>
                       </div>
                     </div>
@@ -1999,8 +2003,7 @@ export default function App() {
                   {region.code} STAR ISLAND VAULT
                 </h2>
                 <p className="text-xs text-purple-200/75 mt-0.5">
-                  Breach all {VAULT_MAX_HP.toLocaleString()} HP by June 27 to unlock the $
-                  {region.poolTotal.toLocaleString()} FYF Reward Pool
+                  Co-op Vault: break Locks 01–03 for spot prizes (FYF pool is based on % to Target)
                 </p>
               </div>
               <div className="text-right">
@@ -2037,8 +2040,8 @@ export default function App() {
                 <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-widest uppercase text-[#00f0ff] bg-[#00f0ff]/10 px-3 py-0.5 rounded-full">
                   <ShieldAlert className="w-3.5 h-3.5" />
                   {vaultHp > 0
-                    ? `${region.code} VAULT ARMOR (UNLOCKS $${region.poolTotal.toLocaleString()} FYF)`
-                    : `VAULT BREACHED — $${region.poolTotal.toLocaleString()} FYF POOL UNLOCKED!`}
+                    ? `${region.code} VAULT ARMOR (SPOT PRIZE BRIEFINGS)`
+                    : `VAULT BREACHED — ALL 3 LOCKS CLAIMED!`}
                 </div>
 
                 <div className="font-vice text-5xl sm:text-6xl text-white tracking-wider drop-shadow-[0_0_16px_rgba(255,204,0,0.45)]">
@@ -2585,9 +2588,9 @@ export default function App() {
 
       {/* MODAL 2: STORE GARAGE TELEMETRY */}
       {detailStore && (() => {
-        const todayKey = new Date().toISOString().slice(0, 10);
-        const checkInInfo = dailyCheckIns[detailStore.id] || { lastDate: '', streak: 0 };
-        const checkedInToday = checkInInfo.lastDate === todayKey;
+        const currentWeekKey = getWeekKey();
+        const checkInInfo = weeklyCheckIns[detailStore.id] || { lastWeek: '', streak: 0 };
+        const checkedInThisWeek = checkInInfo.lastWeek === currentWeekKey;
 
         return (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
@@ -2624,10 +2627,10 @@ export default function App() {
                       : 'bg-black/40 border-white/10 text-purple-300/60'
                   }`}
                 >
-                  <div className="text-[10px] font-bold">CUT-IN</div>
+                  <div className="text-[10px] font-bold">CUT-IN (MIN.)</div>
                   <div className="font-vice text-lg">{detailStore.cutInUnits} UNITS</div>
                   <div className="text-[9px] font-extrabold">
-                    {detailStore.cutInReached ? 'UNDERGLOW ON' : 'LOCKED'}
+                    {detailStore.cutInReached ? 'ELIGIBLE' : 'REQUIRED'}
                   </div>
                 </div>
 
@@ -2668,13 +2671,13 @@ export default function App() {
                   </span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-purple-200/80">Syndicate Rep Score:</span>
-                  <span className="font-bold text-[#ffcc00]">
-                    {detailStore.repScore.toLocaleString()} REP
+                  <span className="text-purple-200/80">FYF Pool Eligibility:</span>
+                  <span className={`font-bold ${detailStore.cutInReached ? 'text-emerald-400' : 'text-[#ff85b8]'}`}>
+                    {detailStore.cutInReached ? 'ELIGIBLE (CUT-IN HIT)' : `NEED ${Math.max(0, detailStore.cutInUnits - detailStore.currentUnits)} MORE UNITS`}
                   </span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-purple-200/80">Wanted Level & Nitro Pool:</span>
+                  <span className="text-purple-200/80">Wanted Level &amp; Nitro Pool:</span>
                   <span className="font-bold text-[#00f0ff]">
                     {detailStore.wantedStars} Stars • {detailStore.availableCharges} Nitro Ready
                   </span>
@@ -2682,22 +2685,22 @@ export default function App() {
               </div>
 
               <button
-                onClick={() => handleDailyCheckIn(detailStore.id)}
-                disabled={checkedInToday}
+                onClick={() => handleWeeklyCheckIn(detailStore.id)}
+                disabled={checkedInThisWeek}
                 className={`w-full py-2.5 px-3 rounded-xl border text-xs font-extrabold flex items-center justify-between transition cursor-pointer ${
-                  checkedInToday
+                  checkedInThisWeek
                     ? 'bg-white/5 border-white/10 text-purple-300/60 cursor-default'
                     : 'bg-[#00f0ff]/15 border-[#00f0ff] text-[#00f0ff] hover:bg-[#00f0ff]/25'
                 }`}
               >
                 <span className="flex items-center gap-1.5">
                   <Flame className="w-4 h-4 text-[#ffcc00]" />
-                  {checkedInToday
-                    ? `SHIFT CHECKED IN • ${checkInInfo.streak}-DAY STREAK`
-                    : 'DAILY SHIFT CHECK-IN (+1 FREE NITRO)'}
+                  {checkedInThisWeek
+                    ? `WEEKLY CHECKED IN • ${checkInInfo.streak}-WK STREAK`
+                    : 'WEEKLY SHIFT CHECK-IN (+3 FREE NITRO)'}
                 </span>
                 <span className="font-vice text-sm">
-                  {checkedInToday ? 'CLAIMED' : '+1 NITRO'}
+                  {checkedInThisWeek ? 'CLAIMED' : '+3 NITRO'}
                 </span>
               </button>
 
@@ -2707,7 +2710,7 @@ export default function App() {
                     Back-of-House Crew Login PIN
                   </div>
                   <div className="text-[11px] text-purple-200/75">
-                    Share with floor team to check in & plant charges
+                    Share with floor team to check in &amp; plant charges
                   </div>
                 </div>
                 <span className="font-vice text-2xl px-3 py-0.5 rounded-lg bg-[#ff2a85]/20 text-[#ffcc00] border border-[#ffcc00]/40">
