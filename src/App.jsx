@@ -181,51 +181,51 @@ const SALES_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/t
 const UNIT_ASP = 1800;
 
 const WA_FLEET = [
-  { id: 'WA-01', state: 'WA', name: 'Perth City', car: 'Infernus White V12', img: '/wa-01.png', carStyle: 'wedge', passcode: '1981', cutInTarget: 120000, fullTarget: 180000, currentSales: 221400 },
-  { id: 'WA-02', state: 'WA', name: 'Carousel', car: 'Cheetah Rosso GT', img: '/wa-02.png', carStyle: 'ferrari', passcode: '1982', cutInTarget: 115000, fullTarget: 175000, currentSales: 189000 },
-  { id: 'WA-03', state: 'WA', name: 'Karrinyup', car: 'Banshee Solar Yellow', img: '/wa-03.png', carStyle: 'ferrari', passcode: '1983', cutInTarget: 110000, fullTarget: 165000, currentSales: 171600 },
-  { id: 'WA-04', state: 'WA', name: 'Joondalup', car: 'Turismo Cyan Interceptor', img: '/wa-04.png', carStyle: 'lotus', passcode: '1984', cutInTarget: 105000, fullTarget: 160000, currentSales: 147200 },
-  { id: 'WA-05', state: 'WA', name: 'Booragoon (Garden City)', car: 'Stinger Cobalt Pantera', img: '/wa-05.png', carStyle: 'lotus', passcode: '1985', cutInTarget: 105000, fullTarget: 155000, currentSales: 158100 },
-  { id: 'WA-06', state: 'WA', name: 'Midland', car: 'Vice Neon Countach', img: '/wa-06.png', carStyle: 'wedge', passcode: '1986', cutInTarget: 95000, fullTarget: 145000, currentSales: 181250 },
-  { id: 'WA-07', state: 'WA', name: 'Morley Galleria', car: 'Sunset Blaze Diablo', img: '/wa-07.png', carStyle: 'wedge', passcode: '1987', cutInTarget: 95000, fullTarget: 140000, currentSales: 112000 },
-  { id: 'WA-08', state: 'WA', name: 'Innaloo', car: 'Midnight Ultraviolet V12', img: '/wa-08.png', carStyle: 'wedge', passcode: '1988', cutInTarget: 90000, fullTarget: 135000, currentSales: 137700 },
-  { id: 'WA-09', state: 'WA', name: 'Cockburn Gateway', car: 'Ocean Drive Mint Esprit', img: '/wa-09.png', carStyle: 'lotus', passcode: '1989', cutInTarget: 90000, fullTarget: 135000, currentSales: 105300 },
-  { id: 'WA-10', state: 'WA', name: 'Mandurah', car: 'Silver Bullet Turbo', img: '/wa-10.png', carStyle: 'lotus', passcode: '1990', cutInTarget: 85000, fullTarget: 130000, currentSales: 98800 },
-  { id: 'WA-11', state: 'WA', name: 'Rockingham', car: 'Star Island Amethyst GT', img: '/wa-11.png', carStyle: 'wedge', passcode: '1991', cutInTarget: 85000, fullTarget: 130000, currentSales: 132600 },
-  { id: 'WA-12', state: 'WA', name: 'Whitford City', car: 'Emerald Coast Lotus', img: '/wa-12.png', carStyle: 'lotus', passcode: '1992', cutInTarget: 80000, fullTarget: 125000, currentSales: 93750 },
-  { id: 'WA-13', state: 'WA', name: 'Belmont Forum', car: 'Copper Sunset Jalpa', img: '/wa-13.png', carStyle: 'wedge', passcode: '1993', cutInTarget: 75000, fullTarget: 115000, currentSales: 92000 },
-  { id: 'WA-14', state: 'WA', name: 'Cannington', car: 'Miami Sky Testarossa', img: '/wa-14.png', carStyle: 'ferrari', passcode: '1994', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
-  { id: 'WA-15', state: 'WA', name: 'Osborne Park', car: 'Cream & Coral Countach', img: '/wa-15.png', carStyle: 'wedge', passcode: '1995', cutInTarget: 75000, fullTarget: 110000, currentSales: 82500 },
-  { id: 'WA-16', state: 'WA', name: 'Myaree', car: 'Acid Lime Miura', img: '/wa-16.png', carStyle: 'stratos', passcode: '1996', cutInTarget: 70000, fullTarget: 105000, currentSales: 71400 },
-  { id: 'WA-17', state: 'WA', name: 'Claremont Quarter', car: 'Velvet Crimson Esprit', img: '/wa-17.png', carStyle: 'lotus', passcode: '1997', cutInTarget: 70000, fullTarget: 105000, currentSales: 128100 },
-  { id: 'WA-18', state: 'WA', name: 'Armadale', car: 'Comet Gold 959 Turbo', img: '/wa-18.png', carStyle: 'porsche', passcode: '1998', cutInTarget: 65000, fullTarget: 100000, currentSales: 56000 },
-  { id: 'WA-19', state: 'WA', name: 'Fremantle', car: 'Neon Orchid V12', img: '/wa-19.png', carStyle: 'wedge', passcode: '1999', cutInTarget: 65000, fullTarget: 100000, currentSales: 79000 },
-  { id: 'WA-20', state: 'WA', name: 'Baldivis', car: 'Gulf Midnight & Orange GT', img: '/wa-20.png', carStyle: 'wedge', passcode: '2001', cutInTarget: 60000, fullTarget: 95000, currentSales: 96900 },
-  { id: 'WA-21', state: 'WA', name: 'Ellenbrook', car: 'Flamingo Coral Testarossa', img: '/wa-21.png', carStyle: 'ferrari', passcode: '2002', cutInTarget: 60000, fullTarget: 95000, currentSales: 58900 },
-  { id: 'WA-22', state: 'WA', name: 'Bunbury', car: 'Chrome Phantom GT', img: '/wa-22.png', carStyle: 'lotus', passcode: '2003', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
-  { id: 'WA-23', state: 'WA', name: 'Albany', car: 'Teal Wave Interceptor', img: '/wa-23.png', carStyle: 'wedge', passcode: '2004', cutInTarget: 50000, fullTarget: 80000, currentSales: 44000 },
-  { id: 'WA-24', state: 'WA', name: 'Geraldton', car: 'Pacific Mist Lotus', img: '/wa-24.png', carStyle: 'lotus', passcode: '2005', cutInTarget: 50000, fullTarget: 80000, currentSales: 64800 }
+  { id: 'WA-01', state: 'WA', name: 'Perth City', car: 'Lamborghini Aventador SVJ', img: '/wa-01.png', carStyle: 'wedge', passcode: '1981', cutInTarget: 120000, fullTarget: 180000, currentSales: 221400 },
+  { id: 'WA-02', state: 'WA', name: 'Carousel', car: 'McLaren 720S', img: '/wa-02.png', carStyle: 'ferrari', passcode: '1982', cutInTarget: 115000, fullTarget: 175000, currentSales: 189000 },
+  { id: 'WA-03', state: 'WA', name: 'Karrinyup', car: 'Lamborghini Huracán EVO', img: '/wa-03.png', carStyle: 'ferrari', passcode: '1983', cutInTarget: 110000, fullTarget: 165000, currentSales: 171600 },
+  { id: 'WA-04', state: 'WA', name: 'Joondalup', car: 'Audi R8 V10 Performance', img: '/wa-04.png', carStyle: 'lotus', passcode: '1984', cutInTarget: 105000, fullTarget: 160000, currentSales: 147200 },
+  { id: 'WA-05', state: 'WA', name: 'Booragoon (Garden City)', car: 'Lamborghini Revuelto', img: '/wa-05.png', carStyle: 'lotus', passcode: '1985', cutInTarget: 105000, fullTarget: 155000, currentSales: 158100 },
+  { id: 'WA-06', state: 'WA', name: 'Midland', car: 'Ferrari F8 Tributo', img: '/wa-06.png', carStyle: 'wedge', passcode: '1986', cutInTarget: 95000, fullTarget: 145000, currentSales: 181250 },
+  { id: 'WA-07', state: 'WA', name: 'Morley Galleria', car: 'Lamborghini Huracán Tecnica', img: '/wa-07.png', carStyle: 'wedge', passcode: '1987', cutInTarget: 95000, fullTarget: 140000, currentSales: 112000 },
+  { id: 'WA-08', state: 'WA', name: 'Innaloo', car: 'Porsche 911 GT3 RS', img: '/wa-08.png', carStyle: 'wedge', passcode: '1988', cutInTarget: 90000, fullTarget: 135000, currentSales: 137700 },
+  { id: 'WA-09', state: 'WA', name: 'Cockburn Gateway', car: 'Lamborghini Aventador LP 700-4', img: '/wa-09.png', carStyle: 'lotus', passcode: '1989', cutInTarget: 90000, fullTarget: 135000, currentSales: 105300 },
+  { id: 'WA-10', state: 'WA', name: 'Mandurah', car: 'McLaren 750S', img: '/wa-10.png', carStyle: 'lotus', passcode: '1990', cutInTarget: 85000, fullTarget: 130000, currentSales: 98800 },
+  { id: 'WA-11', state: 'WA', name: 'Rockingham', car: 'McLaren P1', img: '/wa-11.png', carStyle: 'wedge', passcode: '1991', cutInTarget: 85000, fullTarget: 130000, currentSales: 132600 },
+  { id: 'WA-12', state: 'WA', name: 'Whitford City', car: 'Porsche 911 GT3', img: '/wa-12.png', carStyle: 'lotus', passcode: '1992', cutInTarget: 80000, fullTarget: 125000, currentSales: 93750 },
+  { id: 'WA-13', state: 'WA', name: 'Belmont Forum', car: 'McLaren 765LT', img: '/wa-13.png', carStyle: 'wedge', passcode: '1993', cutInTarget: 75000, fullTarget: 115000, currentSales: 92000 },
+  { id: 'WA-14', state: 'WA', name: 'Cannington', car: 'Lamborghini Huracán STO', img: '/wa-14.png', carStyle: 'ferrari', passcode: '1994', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
+  { id: 'WA-15', state: 'WA', name: 'Osborne Park', car: 'Ferrari 296 GTB', img: '/wa-15.png', carStyle: 'wedge', passcode: '1995', cutInTarget: 75000, fullTarget: 110000, currentSales: 82500 },
+  { id: 'WA-16', state: 'WA', name: 'Myaree', car: 'Lamborghini Huracán Performante', img: '/wa-16.png', carStyle: 'stratos', passcode: '1996', cutInTarget: 70000, fullTarget: 105000, currentSales: 71400 },
+  { id: 'WA-17', state: 'WA', name: 'Claremont Quarter', car: 'Ferrari SF90 Stradale', img: '/wa-17.png', carStyle: 'lotus', passcode: '1997', cutInTarget: 70000, fullTarget: 105000, currentSales: 128100 },
+  { id: 'WA-18', state: 'WA', name: 'Armadale', car: 'Lamborghini Aventador SV', img: '/wa-18.png', carStyle: 'porsche', passcode: '1998', cutInTarget: 65000, fullTarget: 100000, currentSales: 56000 },
+  { id: 'WA-19', state: 'WA', name: 'Fremantle', car: 'Lamborghini Aventador S', img: '/wa-19.png', carStyle: 'wedge', passcode: '1999', cutInTarget: 65000, fullTarget: 100000, currentSales: 79000 },
+  { id: 'WA-20', state: 'WA', name: 'Baldivis', car: 'Aston Martin Vantage', img: '/wa-20.png', carStyle: 'wedge', passcode: '2001', cutInTarget: 60000, fullTarget: 95000, currentSales: 96900 },
+  { id: 'WA-21', state: 'WA', name: 'Ellenbrook', car: 'Lamborghini Huracán Super Trofeo', img: '/wa-21.png', carStyle: 'ferrari', passcode: '2002', cutInTarget: 60000, fullTarget: 95000, currentSales: 58900 },
+  { id: 'WA-22', state: 'WA', name: 'Bunbury', car: 'McLaren Artura', img: '/wa-22.png', carStyle: 'lotus', passcode: '2003', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
+  { id: 'WA-23', state: 'WA', name: 'Albany', car: 'Lamborghini Huracán GT3 EVO2', img: '/wa-23.png', carStyle: 'wedge', passcode: '2004', cutInTarget: 50000, fullTarget: 80000, currentSales: 44000 },
+  { id: 'WA-24', state: 'WA', name: 'Geraldton', car: 'Bugatti Chiron Pur Sport', img: '/wa-24.png', carStyle: 'lotus', passcode: '2005', cutInTarget: 50000, fullTarget: 80000, currentSales: 64800 }
 ];
 
 const SA_FLEET = [
-  { id: 'SA-01', state: 'SA', name: 'Rundle Mall (Adelaide City)', car: 'Infernus White V12', img: '/wa-01.png', carStyle: 'wedge', passcode: '2101', cutInTarget: 120000, fullTarget: 180000, currentSales: 194400 },
-  { id: 'SA-02', state: 'SA', name: 'Marion', car: 'Cheetah Rosso GT', img: '/wa-02.png', carStyle: 'ferrari', passcode: '2102', cutInTarget: 115000, fullTarget: 175000, currentSales: 182000 },
-  { id: 'SA-03', state: 'SA', name: 'Tea Tree Plaza', car: 'Banshee Solar Yellow', img: '/wa-03.png', carStyle: 'ferrari', passcode: '2103', cutInTarget: 105000, fullTarget: 160000, currentSales: 152000 },
-  { id: 'SA-04', state: 'SA', name: 'West Lakes', car: 'Turismo Cyan Interceptor', img: '/wa-04.png', carStyle: 'lotus', passcode: '2104', cutInTarget: 95000, fullTarget: 145000, currentSales: 147900 },
-  { id: 'SA-05', state: 'SA', name: 'Elizabeth', car: 'Stinger Cobalt Pantera', img: '/wa-05.png', carStyle: 'lotus', passcode: '2105', cutInTarget: 90000, fullTarget: 135000, currentSales: 118800 },
-  { id: 'SA-06', state: 'SA', name: 'Colonnades (Noarlunga)', car: 'Vice Neon Countach', img: '/wa-06.png', carStyle: 'wedge', passcode: '2106', cutInTarget: 85000, fullTarget: 130000, currentSales: 135200 },
-  { id: 'SA-07', state: 'SA', name: 'Munno Para', car: 'Sunset Blaze Diablo', img: '/wa-07.png', carStyle: 'wedge', passcode: '2107', cutInTarget: 80000, fullTarget: 120000, currentSales: 96000 },
-  { id: 'SA-08', state: 'SA', name: 'Gepps Cross', car: 'Midnight Ultraviolet V12', img: '/wa-08.png', carStyle: 'wedge', passcode: '2108', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
-  { id: 'SA-09', state: 'SA', name: 'Mile End', car: 'Ocean Drive Mint Esprit', img: '/wa-09.png', carStyle: 'lotus', passcode: '2109', cutInTarget: 75000, fullTarget: 110000, currentSales: 88000 },
-  { id: 'SA-10', state: 'SA', name: 'Melrose Park', car: 'Silver Bullet Turbo', img: '/wa-10.png', carStyle: 'lotus', passcode: '2110', cutInTarget: 70000, fullTarget: 105000, currentSales: 81900 },
-  { id: 'SA-11', state: 'SA', name: 'Modbury', car: 'Star Island Amethyst GT', img: '/wa-11.png', carStyle: 'wedge', passcode: '2111', cutInTarget: 65000, fullTarget: 100000, currentSales: 102000 },
-  { id: 'SA-12', state: 'SA', name: 'Mount Barker', car: 'Emerald Coast Lotus', img: '/wa-12.png', carStyle: 'lotus', passcode: '2112', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
-  { id: 'SA-13', state: 'SA', name: 'Mount Gambier', car: 'Copper Sunset Jalpa', img: '/wa-13.png', carStyle: 'wedge', passcode: '2113', cutInTarget: 50000, fullTarget: 80000, currentSales: 60800 }
+  { id: 'SA-01', state: 'SA', name: 'Rundle Mall (Adelaide City)', car: 'Lamborghini Aventador SVJ', img: '/wa-01.png', carStyle: 'wedge', passcode: '2101', cutInTarget: 120000, fullTarget: 180000, currentSales: 194400 },
+  { id: 'SA-02', state: 'SA', name: 'Marion', car: 'McLaren 720S', img: '/wa-02.png', carStyle: 'ferrari', passcode: '2102', cutInTarget: 115000, fullTarget: 175000, currentSales: 182000 },
+  { id: 'SA-03', state: 'SA', name: 'Tea Tree Plaza', car: 'Lamborghini Huracán EVO', img: '/wa-03.png', carStyle: 'ferrari', passcode: '2103', cutInTarget: 105000, fullTarget: 160000, currentSales: 152000 },
+  { id: 'SA-04', state: 'SA', name: 'West Lakes', car: 'Audi R8 V10 Performance', img: '/wa-04.png', carStyle: 'lotus', passcode: '2104', cutInTarget: 95000, fullTarget: 145000, currentSales: 147900 },
+  { id: 'SA-05', state: 'SA', name: 'Elizabeth', car: 'Lamborghini Revuelto', img: '/wa-05.png', carStyle: 'lotus', passcode: '2105', cutInTarget: 90000, fullTarget: 135000, currentSales: 118800 },
+  { id: 'SA-06', state: 'SA', name: 'Colonnades (Noarlunga)', car: 'Ferrari F8 Tributo', img: '/wa-06.png', carStyle: 'wedge', passcode: '2106', cutInTarget: 85000, fullTarget: 130000, currentSales: 135200 },
+  { id: 'SA-07', state: 'SA', name: 'Munno Para', car: 'Lamborghini Huracán Tecnica', img: '/wa-07.png', carStyle: 'wedge', passcode: '2107', cutInTarget: 80000, fullTarget: 120000, currentSales: 96000 },
+  { id: 'SA-08', state: 'SA', name: 'Gepps Cross', car: 'Porsche 911 GT3 RS', img: '/wa-08.png', carStyle: 'wedge', passcode: '2108', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
+  { id: 'SA-09', state: 'SA', name: 'Mile End', car: 'Lamborghini Aventador LP 700-4', img: '/wa-09.png', carStyle: 'lotus', passcode: '2109', cutInTarget: 75000, fullTarget: 110000, currentSales: 88000 },
+  { id: 'SA-10', state: 'SA', name: 'Melrose Park', car: 'McLaren 750S', img: '/wa-10.png', carStyle: 'lotus', passcode: '2110', cutInTarget: 70000, fullTarget: 105000, currentSales: 81900 },
+  { id: 'SA-11', state: 'SA', name: 'Modbury', car: 'McLaren P1', img: '/wa-11.png', carStyle: 'wedge', passcode: '2111', cutInTarget: 65000, fullTarget: 100000, currentSales: 102000 },
+  { id: 'SA-12', state: 'SA', name: 'Mount Barker', car: 'Porsche 911 GT3', img: '/wa-12.png', carStyle: 'lotus', passcode: '2112', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
+  { id: 'SA-13', state: 'SA', name: 'Mount Gambier', car: 'McLaren 765LT', img: '/wa-13.png', carStyle: 'wedge', passcode: '2113', cutInTarget: 50000, fullTarget: 80000, currentSales: 60800 }
 ];
 
 const NT_FLEET = [
-  { id: 'NT-01', state: 'NT', name: 'Casuarina (Darwin)', car: 'Infernus White V12', img: '/wa-01.png', carStyle: 'wedge', passcode: '2201', cutInTarget: 95000, fullTarget: 145000, currentSales: 150800 },
-  { id: 'NT-02', state: 'NT', name: 'Palmerston', car: 'Cheetah Rosso GT', img: '/wa-02.png', carStyle: 'ferrari', passcode: '2202', cutInTarget: 75000, fullTarget: 115000, currentSales: 96600 }
+  { id: 'NT-01', state: 'NT', name: 'Casuarina (Darwin)', car: 'Lamborghini Aventador SVJ', img: '/wa-01.png', carStyle: 'wedge', passcode: '2201', cutInTarget: 95000, fullTarget: 145000, currentSales: 150800 },
+  { id: 'NT-02', state: 'NT', name: 'Palmerston', car: 'McLaren 720S', img: '/wa-02.png', carStyle: 'ferrari', passcode: '2202', cutInTarget: 75000, fullTarget: 115000, currentSales: 96600 }
 ];
 
 const REGION_CONFIGS = {
