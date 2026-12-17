@@ -1749,6 +1749,17 @@ export default function App() {
         <div className="max-w-xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <button
+              onClick={() => {
+                soundEngine.playChime(520, 380, 0.1);
+                setEnteredCity(false);
+              }}
+              className="p-1.5 rounded-full bg-white/10 border border-white/15 text-[#00f0ff] hover:border-[#00f0ff] transition cursor-pointer shrink-0"
+              title="Back to Main Screen"
+              aria-label="Back to Main Screen"
+            >
+              <span className="text-xs font-extrabold leading-none block">←</span>
+            </button>
+            <button
               onClick={handleHeaderLogoTap}
               className="text-left group cursor-pointer"
               title="Vice City Hustle"
@@ -2810,9 +2821,37 @@ export default function App() {
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="text-[10px] font-bold text-[#ff85b8] tracking-widest uppercase">
-                {payphoneHits[activePayphoneWeek]?.caller}
+              <div className="flex items-center gap-3">
+                {!fixerImgErr ? (
+                  <img
+                    src="/fixer.png"
+                    alt="The Fixer"
+                    onError={() => setFixerImgErr(true)}
+                    className="w-14 h-14 rounded-2xl object-cover border-2 border-[#00f0ff] shadow-[0_0_16px_rgba(0,240,255,0.4)] shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-[#120822] border-2 border-[#00f0ff] flex items-center justify-center shrink-0">
+                    <PhoneCall className="w-6 h-6 text-[#ffcc00]" />
+                  </div>
+                )}
+                {!payphoneImgErr && (
+                  <img
+                    src="/payphone.png"
+                    alt="Ocean Drive Payphone"
+                    onError={() => setPayphoneImgErr(true)}
+                    className="w-14 h-14 rounded-2xl object-contain bg-[#120822] border border-[#ff2a85]/50 p-1 shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold text-[#ff85b8] tracking-widest uppercase leading-tight">
+                    {payphoneHits[activePayphoneWeek]?.caller}
+                  </div>
+                  <div className="text-xs text-purple-200/80 mt-0.5">
+                    Encrypted Weekly Directive
+                  </div>
+                </div>
               </div>
+
               <p className="text-sm text-purple-100 leading-relaxed bg-[#120822] border border-white/10 rounded-2xl p-3.5">
                 {payphoneHits[activePayphoneWeek]?.target}
               </p>
