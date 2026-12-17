@@ -29,453 +29,218 @@ import {
 } from 'lucide-react';
 
 // ============================================================================
-// 1. SYNTHESIZED WEB AUDIO API SOUND ENGINE (ZERO EXTERNAL AUDIO FILES)
+// 1. SYNTHWAVE WEB AUDIO ENGINE (SELF-CONTAINED)
 // ============================================================================
-class ViceSoundEngine {
-  constructor() {
-    this.ctx = null;
-    this.muted = false;
-    this.radioTimer = null;
-    this.radioStep = 0;
-  }
-
-  init() {
+const soundEngine = {
+  muted: false,
+  ctx: null,
+  getCtx() {
     if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
-      }
+      if (AudioCtx) this.ctx = new AudioCtx();
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-  }
-
-  setMuted(muted) {
-    this.muted = muted;
-    if (muted) {
-      this.stopRadio();
-    }
-  }
-
+    return this.ctx;
+  },
+  setMuted(m) {
+    this.muted = m;
+  },
   playChime(freqStart = 523.25, freqEnd = 783.99, duration = 0.14) {
     if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freqStart, now);
-    osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
-
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
+    osc.frequency.setValueAtTime(freqStart, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freqEnd, ctx.currentTime + duration);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration);
-  }
-
-  playConstellationArp(isGold = false) {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const notes = isGold
-      ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
-      : [440, 554.37, 659.25, 830.61, 1108.73, 1318.51];
-
-    notes.forEach((freq, idx) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sawtooth';
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(1900, now + idx * 0.075);
-
-      osc.frequency.setValueAtTime(freq, now + idx * 0.075);
-      gain.gain.setValueAtTime(0.11, now + idx * 0.075);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.075 + 0.35);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now + idx * 0.075);
-      osc.stop(now + idx * 0.075 + 0.36);
-    });
-  }
-
-  playPoliceSiren() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sawtooth';
-
-    osc.frequency.setValueAtTime(620, now);
-    osc.frequency.linearRampToValueAtTime(980, now + 0.32);
-    osc.frequency.linearRampToValueAtTime(620, now + 0.64);
-    osc.frequency.linearRampToValueAtTime(980, now + 0.96);
-    osc.frequency.linearRampToValueAtTime(620, now + 1.28);
-
-    gain.gain.setValueAtTime(0.13, now);
-    gain.gain.setValueAtTime(0.13, now + 1.15);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.32);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + 1.35);
-  }
-
-  startRadio(station) {
-    this.stopRadio();
-    if (this.muted || !station || station === 'OFF') return;
-    this.init();
-    if (!this.ctx) return;
-
-    const patterns = {
-      'FLASH FM': [110, 110, 130.81, 146.83, 164.81, 146.83, 130.81, 98],
-      'V-ROCK': [82.41, 82.41, 98, 82.41, 110, 98, 73.42, 82.41],
-      'FEVER 105': [130.81, 164.81, 196, 220, 196, 164.81, 146.83, 130.81]
-    };
-
-    const seq = patterns[station] || patterns['FLASH FM'];
-    this.radioStep = 0;
-
-    const triggerStep = () => {
-      if (this.muted || !this.ctx) return;
-      const now = this.ctx.currentTime;
-      const freq = seq[this.radioStep % seq.length];
-      this.radioStep += 1;
-
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-
-      osc.type = station === 'V-ROCK' ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(station === 'FEVER 105' ? 950 : 720, now);
-
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 0.2);
-    };
-
-    triggerStep();
-    this.radioTimer = setInterval(triggerStep, 210);
-  }
-
-  stopRadio() {
-    if (this.radioTimer) {
-      clearInterval(this.radioTimer);
-      this.radioTimer = null;
-    }
-  }
-
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  },
   playEngineRev() {
     if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const filter = this.ctx.createBiquadFilter();
-    const gain = this.ctx.createGain();
-
-    osc1.type = 'sawtooth';
-    osc2.type = 'triangle';
-
-    osc1.frequency.setValueAtTime(65, now);
-    osc1.frequency.exponentialRampToValueAtTime(210, now + 0.28);
-    osc1.frequency.exponentialRampToValueAtTime(110, now + 0.42);
-    osc1.frequency.exponentialRampToValueAtTime(320, now + 0.85);
-    osc1.frequency.exponentialRampToValueAtTime(85, now + 1.15);
-
-    osc2.frequency.setValueAtTime(130, now);
-    osc2.frequency.exponentialRampToValueAtTime(420, now + 0.28);
-    osc2.frequency.exponentialRampToValueAtTime(220, now + 0.42);
-    osc2.frequency.exponentialRampToValueAtTime(640, now + 0.85);
-    osc2.frequency.exponentialRampToValueAtTime(170, now + 1.15);
-
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(350, now);
-    filter.frequency.exponentialRampToValueAtTime(2400, now + 0.85);
-    filter.frequency.exponentialRampToValueAtTime(400, now + 1.15);
-
-    gain.gain.setValueAtTime(0.01, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.12);
-    gain.gain.setValueAtTime(0.2, now + 0.8);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.18);
-
-    osc1.connect(filter);
-    osc2.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 1.2);
-    osc2.stop(now + 1.2);
-  }
-
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(75, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.25);
+    osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.45);
+    gain.gain.setValueAtTime(0.07, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.48);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.5);
+  },
   playNitroBoost() {
-    if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const bufferSize = this.ctx.sampleRate * 0.7;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const bandpass = this.ctx.createBiquadFilter();
-    bandpass.type = 'bandpass';
-    bandpass.frequency.setValueAtTime(400, now);
-    bandpass.frequency.exponentialRampToValueAtTime(3800, now + 0.65);
-    bandpass.Q.value = 2.5;
-
-    const noiseGain = this.ctx.createGain();
-    noiseGain.gain.setValueAtTime(0.01, now);
-    noiseGain.gain.linearRampToValueAtTime(0.24, now + 0.2);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-
-    const osc = this.ctx.createOscillator();
-    const oscGain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(220, now);
-    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.65);
-    oscGain.gain.setValueAtTime(0.14, now);
-    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
-
-    noise.connect(bandpass);
-    bandpass.connect(noiseGain);
-    noiseGain.connect(this.ctx.destination);
-
-    osc.connect(oscGain);
-    oscGain.connect(this.ctx.destination);
-
-    noise.start(now);
-    osc.start(now);
-    noise.stop(now + 0.7);
-    osc.stop(now + 0.7);
-  }
-
+    this.playChime(280, 960, 0.22);
+  },
   playArmCharge() {
     if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    [0, 0.34, 0.68].forEach((offset, i) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(920 + i * 240, now + offset);
-      gain.gain.setValueAtTime(0.1, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.13);
+    [0, 0.28, 0.56].forEach((offset, idx) => {
+      setTimeout(() => this.playChime(880 + idx * 140, 880 + idx * 140, 0.08), offset * 1000);
     });
-  }
-
+  },
   playVaultExplosion(isCrit = false) {
     if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const duration = isCrit ? 1.15 : 0.85;
-
-    const bufferSize = this.ctx.sampleRate * duration;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.28));
-    }
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(isCrit ? 1400 : 950, now);
-    filter.frequency.exponentialRampToValueAtTime(65, now + duration);
-
-    const noiseGain = this.ctx.createGain();
-    noiseGain.gain.setValueAtTime(isCrit ? 0.38 : 0.28, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    const sub = this.ctx.createOscillator();
-    const subGain = this.ctx.createGain();
-    sub.type = 'sine';
-    sub.frequency.setValueAtTime(isCrit ? 145 : 110, now);
-    sub.frequency.exponentialRampToValueAtTime(28, now + 0.55);
-    subGain.gain.setValueAtTime(0.35, now);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(this.ctx.destination);
-
-    sub.connect(subGain);
-    subGain.connect(this.ctx.destination);
-
-    noise.start(now);
-    sub.start(now);
-    noise.stop(now + duration);
-    sub.stop(now + 0.62);
-
-    if (isCrit) {
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        const chordOsc = this.ctx.createOscillator();
-        const chordGain = this.ctx.createGain();
-        chordOsc.type = 'sawtooth';
-        chordOsc.frequency.setValueAtTime(freq, now + idx * 0.055);
-        chordGain.gain.setValueAtTime(0.11, now + idx * 0.055);
-        chordGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.35);
-        chordOsc.connect(chordGain);
-        chordGain.connect(this.ctx.destination);
-        chordOsc.start(now + idx * 0.055);
-        chordOsc.stop(now + idx * 0.055 + 0.36);
-      });
-    }
-  }
-
+    this.playChime(isCrit ? 180 : 120, 40, isCrit ? 0.45 : 0.3);
+  },
   playPayphoneRing() {
     if (this.muted) return;
-    this.init();
-    if (!this.ctx) return;
-
-    const now = this.ctx.currentTime;
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc1.type = 'sine';
-    osc2.type = 'sine';
-    osc1.frequency.setValueAtTime(440, now);
-    osc2.frequency.setValueAtTime(480, now);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.13, now + 0.03);
-    gain.gain.setValueAtTime(0.13, now + 0.38);
-    gain.gain.linearRampToValueAtTime(0.001, now + 0.42);
-    gain.gain.linearRampToValueAtTime(0.13, now + 0.54);
-    gain.gain.setValueAtTime(0.13, now + 0.92);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.96);
-
-    osc1.connect(gain);
-    osc2.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 1.0);
-    osc2.stop(now + 1.0);
+    this.playChime(440, 480, 0.12);
+    setTimeout(() => this.playChime(440, 480, 0.12), 180);
   }
-}
-
-const soundEngine = new ViceSoundEngine();
+};
 
 // ============================================================================
-// 2. CAMPAIGN DATA: ALL 24 JB HI-FI WA STORES, VAULT LOCKS & PAYPHONE HITS
+// 2. CAMPAIGN DATA: REGION-LOCKED FLEETS (WA, SA, NT) & UNIT TARGETS
 // ============================================================================
 const SHEET_ID = '1uih-mqj_7EzXvQDDh4zlMX-clOdwAw_zZPGFJQVtMc4';
 const REGISTER_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Fleet Register')}`;
 const SALES_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=230027`;
 
-const INITIAL_FLEET = [
-  { id: 'WA-01', name: 'Perth City', car: 'Infernus White V12', img: '/wa-01.png', carStyle: 'wedge', passcode: '1981', cutInTarget: 120000, fullTarget: 180000, currentSales: 221400 },
-  { id: 'WA-02', name: 'Carousel', car: 'Cheetah Rosso GT', img: '/wa-02.png', carStyle: 'ferrari', passcode: '1982', cutInTarget: 115000, fullTarget: 175000, currentSales: 189000 },
-  { id: 'WA-03', name: 'Karrinyup', car: 'Banshee Solar Yellow', img: '/wa-03.png', carStyle: 'ferrari', passcode: '1983', cutInTarget: 110000, fullTarget: 165000, currentSales: 171600 },
-  { id: 'WA-04', name: 'Joondalup', car: 'Turismo Cyan Interceptor', img: '/wa-04.png', carStyle: 'lotus', passcode: '1984', cutInTarget: 105000, fullTarget: 160000, currentSales: 147200 },
-  { id: 'WA-05', name: 'Booragoon (Garden City)', car: 'Stinger Cobalt Pantera', img: '/wa-05.png', carStyle: 'lotus', passcode: '1985', cutInTarget: 105000, fullTarget: 155000, currentSales: 158100 },
-  { id: 'WA-06', name: 'Midland', car: 'Vice Neon Countach', img: '/wa-06.png', carStyle: 'wedge', passcode: '1986', cutInTarget: 95000, fullTarget: 145000, currentSales: 181250 },
-  { id: 'WA-07', name: 'Morley Galleria', car: 'Sunset Blaze Diablo', img: '/wa-07.png', carStyle: 'wedge', passcode: '1987', cutInTarget: 95000, fullTarget: 140000, currentSales: 112000 },
-  { id: 'WA-08', name: 'Innaloo', car: 'Midnight Ultraviolet V12', img: '/wa-08.png', carStyle: 'wedge', passcode: '1988', cutInTarget: 90000, fullTarget: 135000, currentSales: 137700 },
-  { id: 'WA-09', name: 'Cockburn Gateway', car: 'Ocean Drive Mint Esprit', img: '/wa-09.png', carStyle: 'lotus', passcode: '1989', cutInTarget: 90000, fullTarget: 135000, currentSales: 105300 },
-  { id: 'WA-10', name: 'Mandurah', car: 'Silver Bullet Turbo', img: '/wa-10.png', carStyle: 'lotus', passcode: '1990', cutInTarget: 85000, fullTarget: 130000, currentSales: 98800 },
-  { id: 'WA-11', name: 'Rockingham', car: 'Star Island Amethyst GT', img: '/wa-11.png', carStyle: 'wedge', passcode: '1991', cutInTarget: 85000, fullTarget: 130000, currentSales: 132600 },
-  { id: 'WA-12', name: 'Whitford City', car: 'Emerald Coast Lotus', img: '/wa-12.png', carStyle: 'lotus', passcode: '1992', cutInTarget: 80000, fullTarget: 125000, currentSales: 93750 },
-  { id: 'WA-13', name: 'Belmont Forum', car: 'Copper Sunset Jalpa', img: '/wa-13.png', carStyle: 'wedge', passcode: '1993', cutInTarget: 75000, fullTarget: 115000, currentSales: 92000 },
-  { id: 'WA-14', name: 'Cannington', car: 'Miami Sky Testarossa', img: '/wa-14.png', carStyle: 'ferrari', passcode: '1994', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
-  { id: 'WA-15', name: 'Osborne Park', car: 'Cream & Coral Countach', img: '/wa-15.png', carStyle: 'wedge', passcode: '1995', cutInTarget: 75000, fullTarget: 110000, currentSales: 82500 },
-  { id: 'WA-16', name: 'Myaree', car: 'Acid Lime Miura', img: '/wa-16.png', carStyle: 'stratos', passcode: '1996', cutInTarget: 70000, fullTarget: 105000, currentSales: 71400 },
-  { id: 'WA-17', name: 'Claremont Quarter', car: 'Velvet Crimson Esprit', img: '/wa-17.png', carStyle: 'lotus', passcode: '1997', cutInTarget: 70000, fullTarget: 105000, currentSales: 128100 },
-  { id: 'WA-18', name: 'Armadale', car: 'Comet Gold 959 Turbo', img: '/wa-18.png', carStyle: 'porsche', flipX: true, passcode: '1998', cutInTarget: 65000, fullTarget: 100000, currentSales: 56000 },
-  { id: 'WA-19', name: 'Fremantle', car: 'Neon Orchid V12', img: '/wa-19.png', carStyle: 'wedge', passcode: '1999', cutInTarget: 65000, fullTarget: 100000, currentSales: 79000 },
-  { id: 'WA-20', name: 'Baldivis', car: 'Gulf Midnight & Orange GT', img: '/wa-20.png', carStyle: 'wedge', passcode: '2001', cutInTarget: 60000, fullTarget: 95000, currentSales: 96900 },
-  { id: 'WA-21', name: 'Ellenbrook', car: 'Flamingo Coral Testarossa', img: '/wa-21.png', carStyle: 'ferrari', passcode: '2002', cutInTarget: 60000, fullTarget: 95000, currentSales: 58900 },
-  { id: 'WA-22', name: 'Bunbury', car: 'Chrome Phantom GT', img: '/wa-22.png', carStyle: 'lotus', passcode: '2003', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
-  { id: 'WA-23', name: 'Albany', car: 'Teal Wave Interceptor', img: '/wa-23.png', carStyle: 'wedge', passcode: '2004', cutInTarget: 50000, fullTarget: 80000, currentSales: 44000 },
-  { id: 'WA-24', name: 'Geraldton', car: 'Pacific Mist Lotus', img: '/wa-24.png', carStyle: 'lotus', passcode: '2005', cutInTarget: 50000, fullTarget: 80000, currentSales: 64800 }
+// ASP reference used to display unit targets cleanly from existing targets until sheet syncs exact units
+const UNIT_ASP = 1800;
+
+const WA_FLEET = [
+  { id: 'WA-01', state: 'WA', name: 'Perth City', car: 'Infernus White V12', img: '/wa-01.png', carStyle: 'wedge', passcode: '1981', cutInTarget: 120000, fullTarget: 180000, currentSales: 221400 },
+  { id: 'WA-02', state: 'WA', name: 'Carousel', car: 'Cheetah Rosso GT', img: '/wa-02.png', carStyle: 'ferrari', passcode: '1982', cutInTarget: 115000, fullTarget: 175000, currentSales: 189000 },
+  { id: 'WA-03', state: 'WA', name: 'Karrinyup', car: 'Banshee Solar Yellow', img: '/wa-03.png', carStyle: 'ferrari', passcode: '1983', cutInTarget: 110000, fullTarget: 165000, currentSales: 171600 },
+  { id: 'WA-04', state: 'WA', name: 'Joondalup', car: 'Turismo Cyan Interceptor', img: '/wa-04.png', carStyle: 'lotus', passcode: '1984', cutInTarget: 105000, fullTarget: 160000, currentSales: 147200 },
+  { id: 'WA-05', state: 'WA', name: 'Booragoon (Garden City)', car: 'Stinger Cobalt Pantera', img: '/wa-05.png', carStyle: 'lotus', passcode: '1985', cutInTarget: 105000, fullTarget: 155000, currentSales: 158100 },
+  { id: 'WA-06', state: 'WA', name: 'Midland', car: 'Vice Neon Countach', img: '/wa-06.png', carStyle: 'wedge', passcode: '1986', cutInTarget: 95000, fullTarget: 145000, currentSales: 181250 },
+  { id: 'WA-07', state: 'WA', name: 'Morley Galleria', car: 'Sunset Blaze Diablo', img: '/wa-07.png', carStyle: 'wedge', passcode: '1987', cutInTarget: 95000, fullTarget: 140000, currentSales: 112000 },
+  { id: 'WA-08', state: 'WA', name: 'Innaloo', car: 'Midnight Ultraviolet V12', img: '/wa-08.png', carStyle: 'wedge', passcode: '1988', cutInTarget: 90000, fullTarget: 135000, currentSales: 137700 },
+  { id: 'WA-09', state: 'WA', name: 'Cockburn Gateway', car: 'Ocean Drive Mint Esprit', img: '/wa-09.png', carStyle: 'lotus', passcode: '1989', cutInTarget: 90000, fullTarget: 135000, currentSales: 105300 },
+  { id: 'WA-10', state: 'WA', name: 'Mandurah', car: 'Silver Bullet Turbo', img: '/wa-10.png', carStyle: 'lotus', passcode: '1990', cutInTarget: 85000, fullTarget: 130000, currentSales: 98800 },
+  { id: 'WA-11', state: 'WA', name: 'Rockingham', car: 'Star Island Amethyst GT', img: '/wa-11.png', carStyle: 'wedge', passcode: '1991', cutInTarget: 85000, fullTarget: 130000, currentSales: 132600 },
+  { id: 'WA-12', state: 'WA', name: 'Whitford City', car: 'Emerald Coast Lotus', img: '/wa-12.png', carStyle: 'lotus', passcode: '1992', cutInTarget: 80000, fullTarget: 125000, currentSales: 93750 },
+  { id: 'WA-13', state: 'WA', name: 'Belmont Forum', car: 'Copper Sunset Jalpa', img: '/wa-13.png', carStyle: 'wedge', passcode: '1993', cutInTarget: 75000, fullTarget: 115000, currentSales: 92000 },
+  { id: 'WA-14', state: 'WA', name: 'Cannington', car: 'Miami Sky Testarossa', img: '/wa-14.png', carStyle: 'ferrari', passcode: '1994', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
+  { id: 'WA-15', state: 'WA', name: 'Osborne Park', car: 'Cream & Coral Countach', img: '/wa-15.png', carStyle: 'wedge', passcode: '1995', cutInTarget: 75000, fullTarget: 110000, currentSales: 82500 },
+  { id: 'WA-16', state: 'WA', name: 'Myaree', car: 'Acid Lime Miura', img: '/wa-16.png', carStyle: 'stratos', passcode: '1996', cutInTarget: 70000, fullTarget: 105000, currentSales: 71400 },
+  { id: 'WA-17', state: 'WA', name: 'Claremont Quarter', car: 'Velvet Crimson Esprit', img: '/wa-17.png', carStyle: 'lotus', passcode: '1997', cutInTarget: 70000, fullTarget: 105000, currentSales: 128100 },
+  { id: 'WA-18', state: 'WA', name: 'Armadale', car: 'Comet Gold 959 Turbo', img: '/wa-18.png', carStyle: 'porsche', flipX: true, passcode: '1998', cutInTarget: 65000, fullTarget: 100000, currentSales: 56000 },
+  { id: 'WA-19', state: 'WA', name: 'Fremantle', car: 'Neon Orchid V12', img: '/wa-19.png', carStyle: 'wedge', passcode: '1999', cutInTarget: 65000, fullTarget: 100000, currentSales: 79000 },
+  { id: 'WA-20', state: 'WA', name: 'Baldivis', car: 'Gulf Midnight & Orange GT', img: '/wa-20.png', carStyle: 'wedge', passcode: '2001', cutInTarget: 60000, fullTarget: 95000, currentSales: 96900 },
+  { id: 'WA-21', state: 'WA', name: 'Ellenbrook', car: 'Flamingo Coral Testarossa', img: '/wa-21.png', carStyle: 'ferrari', passcode: '2002', cutInTarget: 60000, fullTarget: 95000, currentSales: 58900 },
+  { id: 'WA-22', state: 'WA', name: 'Bunbury', car: 'Chrome Phantom GT', img: '/wa-22.png', carStyle: 'lotus', passcode: '2003', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
+  { id: 'WA-23', state: 'WA', name: 'Albany', car: 'Teal Wave Interceptor', img: '/wa-23.png', carStyle: 'wedge', passcode: '2004', cutInTarget: 50000, fullTarget: 80000, currentSales: 44000 },
+  { id: 'WA-24', state: 'WA', name: 'Geraldton', car: 'Pacific Mist Lotus', img: '/wa-24.png', carStyle: 'lotus', passcode: '2005', cutInTarget: 50000, fullTarget: 80000, currentSales: 64800 }
 ];
 
-const VAULT_MAX_HP = 60000;
-
-const TOP5_FYF_SPLIT = [
-  { rank: 1, label: '1ST PLACE', fyf: 450 },
-  { rank: 2, label: '2ND PLACE', fyf: 350 },
-  { rank: 3, label: '3RD PLACE', fyf: 250 },
-  { rank: 4, label: '4TH PLACE', fyf: 200 },
-  { rank: 5, label: '5TH PLACE', fyf: 150 }
+const SA_FLEET = [
+  { id: 'SA-01', state: 'SA', name: 'Rundle Mall (Adelaide City)', car: 'Infernus White V12', img: '/wa-01.png', carStyle: 'wedge', passcode: '2101', cutInTarget: 120000, fullTarget: 180000, currentSales: 194400 },
+  { id: 'SA-02', state: 'SA', name: 'Marion', car: 'Cheetah Rosso GT', img: '/wa-02.png', carStyle: 'ferrari', passcode: '2102', cutInTarget: 115000, fullTarget: 175000, currentSales: 182000 },
+  { id: 'SA-03', state: 'SA', name: 'Tea Tree Plaza', car: 'Banshee Solar Yellow', img: '/wa-03.png', carStyle: 'ferrari', passcode: '2103', cutInTarget: 105000, fullTarget: 160000, currentSales: 152000 },
+  { id: 'SA-04', state: 'SA', name: 'West Lakes', car: 'Turismo Cyan Interceptor', img: '/wa-04.png', carStyle: 'lotus', passcode: '2104', cutInTarget: 95000, fullTarget: 145000, currentSales: 147900 },
+  { id: 'SA-05', state: 'SA', name: 'Elizabeth', car: 'Stinger Cobalt Pantera', img: '/wa-05.png', carStyle: 'lotus', passcode: '2105', cutInTarget: 90000, fullTarget: 135000, currentSales: 118800 },
+  { id: 'SA-06', state: 'SA', name: 'Colonnades (Noarlunga)', car: 'Vice Neon Countach', img: '/wa-06.png', carStyle: 'wedge', passcode: '2106', cutInTarget: 85000, fullTarget: 130000, currentSales: 135200 },
+  { id: 'SA-07', state: 'SA', name: 'Munno Para', car: 'Sunset Blaze Diablo', img: '/wa-07.png', carStyle: 'wedge', passcode: '2107', cutInTarget: 80000, fullTarget: 120000, currentSales: 96000 },
+  { id: 'SA-08', state: 'SA', name: 'Gepps Cross', car: 'Midnight Ultraviolet V12', img: '/wa-08.png', carStyle: 'wedge', passcode: '2108', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
+  { id: 'SA-09', state: 'SA', name: 'Mile End', car: 'Ocean Drive Mint Esprit', img: '/wa-09.png', carStyle: 'lotus', passcode: '2109', cutInTarget: 75000, fullTarget: 110000, currentSales: 88000 },
+  { id: 'SA-10', state: 'SA', name: 'Melrose Park', car: 'Silver Bullet Turbo', img: '/wa-10.png', carStyle: 'lotus', passcode: '2110', cutInTarget: 70000, fullTarget: 105000, currentSales: 81900 },
+  { id: 'SA-11', state: 'SA', name: 'Modbury', car: 'Star Island Amethyst GT', img: '/wa-11.png', carStyle: 'wedge', passcode: '2111', cutInTarget: 65000, fullTarget: 100000, currentSales: 102000 },
+  { id: 'SA-12', state: 'SA', name: 'Mount Barker', car: 'Emerald Coast Lotus', img: '/wa-12.png', carStyle: 'lotus', passcode: '2112', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
+  { id: 'SA-13', state: 'SA', name: 'Mount Gambier', car: 'Copper Sunset Jalpa', img: '/wa-13.png', carStyle: 'wedge', passcode: '2113', cutInTarget: 50000, fullTarget: 80000, currentSales: 60800 }
 ];
 
-const INITIAL_VAULT_LOCKS = [
-  {
-    id: 1,
-    name: 'LOCK 01: OUTER PERIMETER GATE',
-    thresholdMin: 40000,
-    briefcasePrize: 'BRIEFCASE #1: $250 SAMSUNG MERCH DROP'
+const NT_FLEET = [
+  { id: 'NT-01', state: 'NT', name: 'Casuarina (Darwin)', car: 'Infernus White V12', img: '/wa-01.png', carStyle: 'wedge', passcode: '2201', cutInTarget: 95000, fullTarget: 145000, currentSales: 150800 },
+  { id: 'NT-02', state: 'NT', name: 'Palmerston', car: 'Cheetah Rosso GT', img: '/wa-02.png', carStyle: 'ferrari', passcode: '2202', cutInTarget: 75000, fullTarget: 115000, currentSales: 96600 }
+];
+
+const REGION_CONFIGS = {
+  WA: {
+    code: 'WA',
+    label: 'Western Australia',
+    shortLabel: 'WA',
+    fleet: WA_FLEET,
+    vaultMaxHp: 60000,
+    poolTotal: 1400,
+    fyfSplit: [
+      { rank: 1, label: '1ST PLACE', fyf: 450 },
+      { rank: 2, label: '2ND PLACE', fyf: 350 },
+      { rank: 3, label: '3RD PLACE', fyf: 250 },
+      { rank: 4, label: '4TH PLACE', fyf: 200 },
+      { rank: 5, label: '5TH PLACE', fyf: 150 }
+    ]
   },
-  {
-    id: 2,
-    name: 'LOCK 02: BIOMETRIC LASER GRID',
-    thresholdMin: 20000,
-    briefcasePrize: 'BRIEFCASE #2: TM COFFEE & DONUTS RUN'
+  SA: {
+    code: 'SA',
+    label: 'South Australia',
+    shortLabel: 'SA',
+    fleet: SA_FLEET,
+    vaultMaxHp: 32500,
+    poolTotal: 700,
+    fyfSplit: [
+      { rank: 1, label: '1ST PLACE', fyf: 250 },
+      { rank: 2, label: '2ND PLACE', fyf: 175 },
+      { rank: 3, label: '3RD PLACE', fyf: 125 },
+      { rank: 4, label: '4TH PLACE', fyf: 90 },
+      { rank: 5, label: '5TH PLACE', fyf: 60 }
+    ]
   },
-  {
-    id: 3,
-    name: 'LOCK 03: STAR ISLAND MAIN VAULT',
-    thresholdMin: 0,
-    briefcasePrize: 'BRIEFCASE #3: UNLOCKS $1,400 FYF POOL!'
+  NT: {
+    code: 'NT',
+    label: 'Northern Territory',
+    shortLabel: 'NT',
+    fleet: NT_FLEET,
+    vaultMaxHp: 6000,
+    poolTotal: 300,
+    fyfSplit: [
+      { rank: 1, label: '1ST PLACE', fyf: 200 },
+      { rank: 2, label: '2ND PLACE', fyf: 100 }
+    ]
   }
-];
+};
 
-const INITIAL_PAYPHONE_HITS = {
+function getInitialRegionCode() {
+  if (typeof window === 'undefined') return 'WA';
+  const params = new URLSearchParams(window.location.search);
+  const paramState = (params.get('state') || 'WA').toUpperCase();
+  return REGION_CONFIGS[paramState] ? paramState : 'WA';
+}
+
+function buildVaultLocks(vaultMaxHp, poolTotal) {
+  const step1 = Math.round((vaultMaxHp * 2) / 3);
+  const step2 = Math.round(vaultMaxHp / 3);
+  return [
+    {
+      id: 1,
+      name: 'LOCK 01: OUTER PERIMETER GATE',
+      thresholdMin: step1,
+      briefcasePrize: 'BRIEFCASE #1: $250 SAMSUNG MERCH DROP'
+    },
+    {
+      id: 2,
+      name: 'LOCK 02: BIOMETRIC LASER GRID',
+      thresholdMin: step2,
+      briefcasePrize: 'BRIEFCASE #2: TM COFFEE & DONUTS RUN'
+    },
+    {
+      id: 3,
+      name: 'LOCK 03: STAR ISLAND MAIN VAULT',
+      thresholdMin: 0,
+      briefcasePrize: `BRIEFCASE #3: UNLOCKS $${poolTotal.toLocaleString()} FYF POOL!`
+    }
+  ];
+}
+
+const buildPayphoneHits = (region) => ({
   1: {
     week: 1,
     codename: 'OPERATION: HOTLINE MIAMI',
     caller: 'UNKNOWN VOICE // OCEAN DRIVE PAYPHONE',
-    target: 'First 5 WA crews to ignite Cut-In Target earn +2 Bonus Nitro Heist Charges for the Star Island Vault.',
+    target: `First ${region.code === 'NT' ? 'crew' : '5 ' + region.code + ' crews'} to hit their Cut-In unit target earn +2 Bonus Nitro Charges for the Star Island Vault.`,
     reward: '+2 NITRO CHARGES + $25K REP'
   },
   2: {
@@ -489,22 +254,22 @@ const INITIAL_PAYPHONE_HITS = {
     week: 3,
     codename: 'OPERATION: GOLD CHROME RUSH',
     caller: 'VICE SYNDICATE // DOWNTOWN BOOTH',
-    target: 'Highest % growth from Friday to Sunday across WA unlocks Gold Chrome trim & +2 Bonus Nitro Charges.',
+    target: `Highest unit % lift from Friday to Sunday across ${region.code} unlocks Gold Chrome trim & +2 Bonus Nitro Charges.`,
     reward: '+2 NITRO CHARGES + GOLD CHROME'
   },
   4: {
     week: 4,
     codename: 'OPERATION: FINAL GETAWAY',
     caller: 'BOSS // STAR ISLAND VAULT ROOF',
-    target: 'All hands on deck before June 27: breach the remaining Star Island Vault HP to unlock the $1,400 FYF Top-5 Pool!',
-    reward: '$1,400 FILL YOUR FRIDGE POOL'
+    target: `All hands on deck before June 27: breach the remaining ${region.vaultMaxHp.toLocaleString()} HP Vault to unlock the $${region.poolTotal.toLocaleString()} FYF Reward Pool!`,
+    reward: `$${region.poolTotal.toLocaleString()} FILL YOUR FRIDGE POOL`
   }
-};
+});
 
 // ============================================================================
 // 3. CUSTOM VISUAL COMPONENTS (BRAND LOGOS, FULL-SKY BACKDROP & SUPERCARS)
 // ============================================================================
-const BrandLogosBar = () => {
+const BrandLogosBar = ({ regionCode = 'WA' }) => {
   const [samsungErr, setSamsungErr] = useState(false);
   const [jbErr, setJbErr] = useState(false);
 
@@ -530,12 +295,38 @@ const BrandLogosBar = () => {
         />
       ) : (
         <span className="font-vice text-base sm:text-lg tracking-wider text-[#ffcc00]">
-          JB HI-FI WA
+          JB HI-FI {regionCode}
         </span>
       )}
+      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/35">
+        {regionCode}
+      </span>
     </div>
   );
 };
+
+const HowToPlayStrip = () => (
+  <div className="grid grid-cols-3 gap-1.5 text-center">
+    <div className="bg-[#120822]/90 border border-[#00f0ff]/35 rounded-xl py-2 px-1.5">
+      <div className="font-vice text-sm text-[#00f0ff] tracking-wide">1. SELL S-SERIES</div>
+      <div className="text-[9px] text-purple-200/80 font-semibold leading-tight mt-0.5">
+        Hit unit milestones (updated weekly)
+      </div>
+    </div>
+    <div className="bg-[#120822]/90 border border-[#ff2a85]/35 rounded-xl py-2 px-1.5">
+      <div className="font-vice text-sm text-[#ff85b8] tracking-wide">2. CHECK IN</div>
+      <div className="text-[9px] text-purple-200/80 font-semibold leading-tight mt-0.5">
+        Daily shift tap = +1 Nitro
+      </div>
+    </div>
+    <div className="bg-[#120822]/90 border border-[#ffcc00]/35 rounded-xl py-2 px-1.5">
+      <div className="font-vice text-sm text-[#ffcc00] tracking-wide">3. CRACK VAULT</div>
+      <div className="text-[9px] text-purple-200/80 font-semibold leading-tight mt-0.5">
+        Unlock FYF Reward Pool
+      </div>
+    </div>
+  </div>
+);
 
 const ViceCityBackdrop = ({
   nightVision = false,
@@ -567,7 +358,6 @@ const ViceCityBackdrop = ({
         nightVision ? 'hue-rotate-[110deg] saturate-150 brightness-110' : ''
       }`}
     >
-      {/* Full-Screen Hero Sunset Wallpaper Layer */}
       <img
         src="/hero-banner.png"
         alt=""
@@ -577,7 +367,6 @@ const ViceCityBackdrop = ({
         className="absolute inset-0 w-full h-full object-cover object-center opacity-60 pointer-events-none"
       />
 
-      {/* Deep Twilight Purple & Sunset Atmospheric Gradient */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -586,7 +375,6 @@ const ViceCityBackdrop = ({
         }}
       />
 
-      {/* Synthwave Striped Sunset Sun */}
       <svg
         className="absolute top-14 left-1/2 -translate-x-1/2 w-[340px] sm:w-[480px] opacity-35 pointer-events-none"
         viewBox="0 0 400 220"
@@ -610,7 +398,6 @@ const ViceCityBackdrop = ({
         <circle cx="200" cy="185" r="155" fill="url(#viceSun)" mask="url(#sunStripes)" />
       </svg>
 
-      {/* Shooting Star Streak */}
       {shootingStarKey > 0 && (
         <div
           key={shootingStarKey}
@@ -618,7 +405,6 @@ const ViceCityBackdrop = ({
         />
       )}
 
-      {/* Cheat Code Cash Rain Particles */}
       {cheatCashRain && (
         <div className="absolute inset-0 pointer-events-none z-20 overflow-hidden">
           {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
@@ -627,13 +413,12 @@ const ViceCityBackdrop = ({
               style={{ left: `${6 + i * 9.5}%`, animationDelay: `${i * 0.16}s` }}
               className="absolute -top-4 font-vice text-sm px-1.5 py-0.5 rounded bg-[#00f0ff] text-[#120822] animate-cash-fall shadow"
             >
-              $1,400 FYF
+              FYF BONUS
             </span>
           ))}
         </div>
       )}
 
-      {/* SINGLE ORION'S BELT CONSTELLATION IN THE FULL SKY */}
       <svg
         className="absolute inset-0 w-full h-full pointer-events-none z-10"
         viewBox="0 0 100 100"
@@ -686,8 +471,7 @@ const ViceCityBackdrop = ({
         );
       })}
 
-      {/* SCENIC FLOATING & STATIC PROPS IN SKY, WATER & BOULEVARD */}
-      {/* 1. VCPD Helicopter hovering mid-air above the downtown skyline */}
+      {/* 1. VCPD Helicopter hovering mid-air */}
       <button
         onClick={() => onChopperTap && onChopperTap()}
         aria-label="Police Chopper"
@@ -704,7 +488,7 @@ const ViceCityBackdrop = ({
         />
       </button>
 
-      {/* 2. Speedboat gently bobbing on the bay water on the lower left */}
+      {/* 2. Speedboat gently bobbing on the bay water */}
       <button
         onClick={() => onSpeedboatTap && onSpeedboatTap()}
         aria-label="Ocean Drive Speedboat"
@@ -723,7 +507,7 @@ const ViceCityBackdrop = ({
         />
       </button>
 
-      {/* 3. Galaxy Billboard mounted along the Ocean Drive boulevard on the lower right */}
+      {/* 3. Galaxy Billboard along Ocean Drive */}
       <button
         onClick={() => onBillboardTap && onBillboardTap()}
         aria-label="Galaxy Rooftop Billboard"
@@ -740,7 +524,6 @@ const ViceCityBackdrop = ({
         />
       </button>
 
-      {/* Palm Tree Silhouettes Left & Right */}
       <svg
         className="absolute bottom-14 left-0 w-36 sm:w-56 h-60 opacity-40 text-[#080212] pointer-events-none"
         viewBox="0 0 200 260"
@@ -767,7 +550,6 @@ const ViceCityBackdrop = ({
         <path d="M80 82 C98 96, 114 116, 120 138 C108 118, 94 100, 78 86 Z" />
       </svg>
 
-      {/* Perspective Synthwave Floor Grid */}
       <div
         className="absolute bottom-0 inset-x-0 h-36 opacity-25 pointer-events-none"
         style={{
@@ -820,9 +602,7 @@ const SupercarVisual = ({
           className={`relative z-10 h-full w-auto max-w-full object-contain transition-transform duration-300 ${
             flipX ? 'scale-x-[-1]' : ''
           }`}
-          style={{
-            filter: `drop-shadow(0 4px 10px ${glowColor})`
-          }}
+          style={{ filter: `drop-shadow(0 4px 10px ${glowColor})` }}
         />
       </div>
     );
@@ -844,31 +624,13 @@ const SupercarVisual = ({
         fill={strokeColor}
         opacity={cutInReached || stretchReached ? 0.55 : 0.18}
       />
-      {styleType === 'stratos' ? (
-        <path
-          d="M10 38 L20 26 L54 15 L96 16 L124 25 L150 31 L148 40 L12 40 Z"
-          fill="#1b0d33"
-          stroke={strokeColor}
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-      ) : styleType === 'porsche' ? (
-        <path
-          d="M12 38 L18 24 L48 16 L90 16 L122 26 L148 31 L147 40 L12 40 Z"
-          fill="#1b0d33"
-          stroke={strokeColor}
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-      ) : (
-        <path
-          d="M12 38 L22 28 L58 17 L102 17 L134 26 L150 32 L148 40 L12 40 Z"
-          fill="#1b0d33"
-          stroke={strokeColor}
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-      )}
+      <path
+        d="M12 38 L22 28 L58 17 L102 17 L134 26 L150 32 L148 40 L12 40 Z"
+        fill="#1b0d33"
+        stroke={strokeColor}
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
       <path
         d="M56 20 L96 20 L114 27 L46 27 Z"
         fill={stretchReached ? '#ffcc00' : '#00f0ff'}
@@ -876,7 +638,6 @@ const SupercarVisual = ({
         stroke={strokeColor}
         strokeWidth="1.2"
       />
-      <path d="M14 27 L10 19 L24 19 L22 27" fill="none" stroke={strokeColor} strokeWidth="2" />
       <circle cx="38" cy="40" r="9.5" fill="#0b0416" stroke={strokeColor} strokeWidth="2.3" />
       <circle cx="38" cy="40" r="4" fill={strokeColor} />
       <circle cx="122" cy="40" r="9.5" fill="#0b0416" stroke={strokeColor} strokeWidth="2.3" />
@@ -911,9 +672,7 @@ function parseCSV(text) {
     } else if ((char === '\r' || char === '\n') && !inQuotes) {
       if (char === '\r' && nextChar === '\n') i++;
       currentRow.push(currentVal.trim());
-      if (currentRow.some((cell) => cell !== '')) {
-        rows.push(currentRow);
-      }
+      if (currentRow.some((cell) => cell !== '')) rows.push(currentRow);
       currentRow = [];
       currentVal = '';
     } else {
@@ -922,9 +681,7 @@ function parseCSV(text) {
   }
   if (currentVal !== '' || currentRow.length > 0) {
     currentRow.push(currentVal.trim());
-    if (currentRow.some((cell) => cell !== '')) {
-      rows.push(currentRow);
-    }
+    if (currentRow.some((cell) => cell !== '')) rows.push(currentRow);
   }
   return rows;
 }
@@ -940,72 +697,65 @@ function parseNumeric(val, fallback = 0) {
 // 5. MAIN APPLICATION COMPONENT
 // ============================================================================
 export default function App() {
-  const STORAGE_KEY = 'vice_city_hustle_wa_v3';
+  const [regionCode, setRegionCode] = useState(() => getInitialRegionCode());
+  const region = REGION_CONFIGS[regionCode] || REGION_CONFIGS.WA;
+  const VAULT_MAX_HP = region.vaultMaxHp;
+  const TOP5_FYF_SPLIT = region.fyfSplit;
+  const INITIAL_VAULT_LOCKS = useMemo(
+    () => buildVaultLocks(region.vaultMaxHp, region.poolTotal),
+    [region.vaultMaxHp, region.poolTotal]
+  );
 
-  const loadSavedState = () => {
+  const STORAGE_KEY = `vice_city_hustle_${region.code.toLowerCase()}_v3`;
+
+  const loadSavedForRegion = (code) => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(`vice_city_hustle_${code.toLowerCase()}_v3`);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
     }
   };
 
-  const saved = useMemo(() => loadSavedState(), []);
+  const saved = useMemo(() => loadSavedForRegion(regionCode), [regionCode]);
 
-  // Navigation & UI State
   const [enteredCity, setEnteredCity] = useState(saved?.enteredCity ?? false);
   const [activeTab, setActiveTab] = useState('fleet');
   const [muted, setMuted] = useState(false);
 
-  // Fleet & Store State
-  const [stores, setStores] = useState(saved?.stores ?? INITIAL_FLEET);
+  const [stores, setStores] = useState(saved?.stores ?? region.fleet);
   const [loggedStoreId, setLoggedStoreId] = useState(saved?.loggedStoreId ?? null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Login Gate & Store Detail Modal State
   const [loginModalStore, setLoginModalStore] = useState(null);
   const [passcodeInput, setPasscodeInput] = useState('');
   const [loginError, setLoginError] = useState('');
   const [detailStoreId, setDetailStoreId] = useState(null);
 
-  // Nitro Heist Charges Tracking
   const [bonusCharges, setBonusCharges] = useState(saved?.bonusCharges ?? {});
   const [spentCharges, setSpentCharges] = useState(saved?.spentCharges ?? {});
   const [dailyCheckIns, setDailyCheckIns] = useState(saved?.dailyCheckIns ?? {});
 
-  // Star Island Vault Boss State (60,000 HP calibrated for May 3 - June 27)
-  const [vaultHp, setVaultHp] = useState(saved?.vaultHp ?? VAULT_MAX_HP);
+  const [vaultHp, setVaultHp] = useState(saved?.vaultHp ?? region.vaultMaxHp);
   const [plantedCharges, setPlantedCharges] = useState([]);
   const [lockBreakers, setLockBreakers] = useState(saved?.lockBreakers ?? {});
   const [battleLog, setBattleLog] = useState(
     saved?.battleLog ?? [
       {
         id: 'init-1',
-        storeName: 'Perth City',
-        car: 'Infernus White V12',
+        storeName: region.fleet[0]?.name || 'Flagship Crew',
+        car: region.fleet[0]?.car || 'Infernus White V12',
         lockName: 'OUTER PERIMETER GATE',
         damage: 200,
         isCrit: true,
         timestamp: '19:86'
-      },
-      {
-        id: 'init-2',
-        storeName: 'Midland',
-        car: 'Vice Neon Countach',
-        lockName: 'OUTER PERIMETER GATE',
-        damage: 100,
-        isCrit: false,
-        timestamp: '19:85'
       }
     ]
   );
 
-  // Floating combat text & shake
   const [floatingHits, setFloatingHits] = useState([]);
   const [vaultShaking, setVaultShaking] = useState(false);
 
-  // Image fallback flags for Vault & Payphone PNGs
   const [vaultClosedErr, setVaultClosedErr] = useState(false);
   const [vaultOpenErr, setVaultOpenErr] = useState(false);
   const [payphoneImgErr, setPayphoneImgErr] = useState(false);
@@ -1013,7 +763,6 @@ export default function App() {
   const [briefcaseImgErr, setBriefcaseImgErr] = useState(false);
   const [fixerImgErr, setFixerImgErr] = useState(false);
 
-  // Landing & Sky Easter Eggs State
   const [orionStep, setOrionStep] = useState(0);
   const [orionUnlocked, setOrionUnlocked] = useState(false);
   const [chopperSirenActive, setChopperSirenActive] = useState(false);
@@ -1026,26 +775,181 @@ export default function App() {
   const [shootingStarKey, setShootingStarKey] = useState(0);
   const [intelIndex, setIntelIndex] = useState(0);
 
-  // Payphone Hits State
   const [activePayphoneWeek, setActivePayphoneWeek] = useState(saved?.activePayphoneWeek ?? 1);
-  const [payphoneHits, setPayphoneHits] = useState(saved?.payphoneHits ?? INITIAL_PAYPHONE_HITS);
+  const [payphoneHits, setPayphoneHits] = useState(
+    saved?.payphoneHits ?? buildPayphoneHits(region)
+  );
   const [payphoneModalOpen, setPayphoneModalOpen] = useState(false);
   const [payphoneUnread, setPayphoneUnread] = useState(true);
 
-  // TM Admin Console State
   const [adminUnlocked, setAdminUnlocked] = useState(false);
   const [adminPinInput, setAdminPinInput] = useState('');
   const [adminPinError, setAdminPinError] = useState('');
   const [syncStatus, setSyncStatus] = useState({
     state: 'idle',
-    message: 'Ready to sync with Google Sheets',
+    message: 'Ready to sync weekly sales from Google Sheets',
     lastSynced: saved?.lastSynced ?? null,
     rowsParsed: 0
   });
-  const [adminGrantStoreId, setAdminGrantStoreId] = useState('WA-01');
+  const [adminGrantStoreId, setAdminGrantStoreId] = useState(region.fleet[0]?.id || 'WA-01');
   const [adminToast, setAdminToast] = useState('');
 
-  // Persist to localStorage
+  const triggerEasterToast = (msg) => {
+    setEasterToast(msg);
+    setTimeout(() => setEasterToast(''), 3200);
+  };
+
+  const handleOrionStarTap = (idx) => {
+    soundEngine.playChime(587 + idx * 110, 920 + idx * 110, 0.16);
+    setShootingStarKey((k) => k + 1);
+    if (idx === orionStep) {
+      const next = orionStep + 1;
+      setOrionStep(next);
+      if (next >= 3) {
+        setOrionUnlocked(true);
+        triggerEasterToast("CONSTELLATION ALIGNED! ORION'S BELT UNLOCKED.");
+      }
+    } else {
+      setOrionStep(1);
+    }
+  };
+
+  const handleChopperTap = () => {
+    soundEngine.playChime(660, 440, 0.18);
+    setChopperSirenActive((prev) => !prev);
+    triggerEasterToast('VCPD 5-STAR PURSUIT SIREN TOGGLED!');
+  };
+
+  const handleSpeedboatTap = () => {
+    soundEngine.playNitroBoost();
+    setSpeedboatBoosted(true);
+    setTimeout(() => setSpeedboatBoosted(false), 1800);
+    triggerEasterToast('OCEAN DRIVE HYDRO-BOOST ENGAGED!');
+  };
+
+  const handleBillboardTap = () => {
+    soundEngine.playChime(523.25, 1046.5, 0.15);
+    setNightVisionMode((prev) => !prev);
+    triggerEasterToast('GALAXY AI NIGHT-VISION SHADER TOGGLED!');
+  };
+
+  const handleCheatTap = () => {
+    const next = cheatTapCount + 1;
+    setCheatTapCount(next);
+    if (next >= 5) {
+      setCheatTapCount(0);
+      setCheatCashRain(true);
+      soundEngine.playChime(784, 1568, 0.28);
+      triggerEasterToast('CHEAT ACTIVATED: FYF BONUS RAIN!');
+      setTimeout(() => setCheatCashRain(false), 3200);
+    }
+  };
+
+  const handleCycleRadio = () => {
+    const stations = ['OFF', 'FLASH FM', 'WAVE 103', 'V-ROCK'];
+    const next = stations[(stations.indexOf(radioStation) + 1) % stations.length];
+    setRadioStation(next);
+    soundEngine.playChime(440, 660, 0.1);
+    if (next !== 'OFF') triggerEasterToast(`TUNED TO ${next}`);
+  };
+
+  const handleEnterViceCity = () => {
+    soundEngine.playEngineRev();
+    setEnteredCity(true);
+  };
+
+  const handleStoreCardClick = (store) => {
+    soundEngine.playChime(523.25, 659.25, 0.1);
+    if (loggedStoreId === store.id) {
+      setDetailStoreId(store.id);
+    } else {
+      setLoginModalStore(store);
+      setPasscodeInput('');
+      setLoginError('');
+    }
+  };
+
+  const handlePasscodeSubmit = (e) => {
+    if (e) e.preventDefault();
+    if (!loginModalStore) return;
+    if (passcodeInput.trim() === loginModalStore.passcode) {
+      soundEngine.playEngineRev();
+      setLoggedStoreId(loginModalStore.id);
+      setDetailStoreId(loginModalStore.id);
+      setLoginModalStore(null);
+      setLoginError('');
+    } else {
+      soundEngine.playChime(220, 160, 0.18);
+      setLoginError('INVALID CREW PIN. TRY AGAIN.');
+    }
+  };
+
+  const handleQuickDemoLogin = (store) => {
+    soundEngine.playEngineRev();
+    setLoggedStoreId(store.id);
+    setDetailStoreId(store.id);
+    setLoginModalStore(null);
+  };
+
+  const handleDailyCheckIn = (storeId) => {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const existing = dailyCheckIns[storeId] || { lastDate: '', streak: 0 };
+    if (existing.lastDate === todayKey) return;
+    soundEngine.playNitroBoost();
+    setDailyCheckIns((prev) => ({
+      ...prev,
+      [storeId]: { lastDate: todayKey, streak: existing.streak + 1 }
+    }));
+    setBonusCharges((prev) => ({
+      ...prev,
+      [storeId]: (prev[storeId] || 0) + 1
+    }));
+    triggerEasterToast('SHIFT CHECK-IN CLAIMED! +1 FREE NITRO CHARGE.');
+  };
+
+  const handleSwitchRegion = (nextCode) => {
+    const target = REGION_CONFIGS[nextCode];
+    if (!target) return;
+    soundEngine.playChime(523.25, 783.99, 0.14);
+
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (nextCode === 'WA') {
+        url.searchParams.delete('state');
+      } else {
+        url.searchParams.set('state', nextCode.toLowerCase());
+      }
+      window.history.replaceState({}, '', url.toString());
+    }
+
+    const nextSaved = loadSavedForRegion(nextCode);
+    setRegionCode(nextCode);
+    setStores(nextSaved?.stores ?? target.fleet);
+    setLoggedStoreId(nextSaved?.loggedStoreId ?? null);
+    setBonusCharges(nextSaved?.bonusCharges ?? {});
+    setSpentCharges(nextSaved?.spentCharges ?? {});
+    setDailyCheckIns(nextSaved?.dailyCheckIns ?? {});
+    setVaultHp(nextSaved?.vaultHp ?? target.vaultMaxHp);
+    setLockBreakers(nextSaved?.lockBreakers ?? {});
+    setPlantedCharges([]);
+    setBattleLog(
+      nextSaved?.battleLog ?? [
+        {
+          id: `init-${nextCode}`,
+          storeName: target.fleet[0]?.name || 'Flagship Crew',
+          car: target.fleet[0]?.car || 'Infernus White V12',
+          lockName: 'OUTER PERIMETER GATE',
+          damage: 200,
+          isCrit: true,
+          timestamp: '19:86'
+        }
+      ]
+    );
+    setPayphoneHits(nextSaved?.payphoneHits ?? buildPayphoneHits(target));
+    setAdminGrantStoreId(target.fleet[0]?.id || '');
+    triggerAdminToast(`SWITCHED TO ${target.label.toUpperCase()} (${target.fleet.length} STORES)`);
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -1069,6 +973,7 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [
+    STORAGE_KEY,
     enteredCity,
     stores,
     loggedStoreId,
@@ -1083,7 +988,6 @@ export default function App() {
     syncStatus.lastSynced
   ]);
 
-  // Weekend Double-Heat Happy Hour Check (Sat & Sun 10am-4pm AWST)
   const isDoubleHeatActive = useMemo(() => {
     const now = new Date();
     const day = now.getDay();
@@ -1095,18 +999,20 @@ export default function App() {
     const next = !muted;
     setMuted(next);
     soundEngine.setMuted(next);
-    if (!next) {
-      soundEngine.playChime(587.33, 880, 0.12);
-    }
+    if (!next) soundEngine.playChime(587.33, 880, 0.12);
   };
 
-  // Enrich stores with calculated campaign metrics
   const enrichedStores = useMemo(() => {
     return stores.map((s) => {
       const pct = s.fullTarget > 0 ? Math.round((s.currentSales / s.fullTarget) * 1000) / 10 : 0;
       const cutInReached = s.currentSales >= s.cutInTarget;
       const fullReached = pct >= 100;
       const stretchReached = pct >= 120;
+
+      // Unit targets computed cleanly from ASP (or directly synced if unit columns exist)
+      const cutInUnits = s.cutInUnits ?? Math.round(s.cutInTarget / UNIT_ASP);
+      const fullUnits = s.fullUnits ?? Math.round(s.fullTarget / UNIT_ASP);
+      const currentUnits = s.currentUnits ?? Math.round(s.currentSales / UNIT_ASP);
 
       const wantedStars = Math.min(5, Math.floor(pct / 25));
       const repScore = Math.round((s.currentSales / s.fullTarget) * 1000);
@@ -1122,6 +1028,9 @@ export default function App() {
         cutInReached,
         fullReached,
         stretchReached,
+        cutInUnits,
+        fullUnits,
+        currentUnits,
         wantedStars,
         repScore,
         bonusCharges: bonus,
@@ -1145,7 +1054,6 @@ export default function App() {
     return [...enrichedStores].sort((a, b) => b.pct - a.pct || b.currentSales - a.currentSales);
   }, [enrichedStores]);
 
-  // Compact Live Rival Alert Headlines (cycles cleanly inside main column)
   const tickerHeadlines = useMemo(() => {
     const top1 = rankedStores[0];
     const top2 = rankedStores[1];
@@ -1154,7 +1062,7 @@ export default function App() {
     if (top1 && top2) {
       const gap = Math.max(0.1, Math.round((top1.pct - top2.pct) * 10) / 10);
       items.push(
-        `TURF LEADER: ${top1.name.toUpperCase()} (${top1.pct}%) LEADS ${top2.name.toUpperCase()} BY +${gap}%`
+        `${region.code} TURF LEADER: ${top1.name.toUpperCase()} (${top1.pct}%) LEADS ${top2.name.toUpperCase()} BY +${gap}%`
       );
     }
     if (recentStrike && recentStrike.damage > 0) {
@@ -1162,14 +1070,16 @@ export default function App() {
         `VAULT STRIKE: ${recentStrike.storeName.toUpperCase()} DEALT ${recentStrike.damage} DMG ON ${recentStrike.lockName}`
       );
     }
-    items.push('BREACH THE 60,000 HP VAULT BY JUNE 27 TO UNLOCK THE $1,400 FYF POOL');
+    items.push(
+      `BREACH THE ${VAULT_MAX_HP.toLocaleString()} HP ${region.code} VAULT BY JUNE 27 TO UNLOCK THE $${region.poolTotal.toLocaleString()} FYF REWARD POOL`
+    );
     items.push(
       isDoubleHeatActive
         ? 'WEEKEND DOUBLE-HEAT: 25% CRITICAL HIT ODDS ON ALL VAULT CHARGES!'
-        : 'DAILY SHIFT CHECK-IN: LOG IN EACH SHIFT FOR +1 FREE RECON NITRO'
+        : 'DAILY SHIFT CHECK-IN: +1 FREE NITRO • UNIT SALES SYNC WEEKLY'
     );
     return items;
-  }, [rankedStores, battleLog, isDoubleHeatActive]);
+  }, [rankedStores, battleLog, isDoubleHeatActive, region, VAULT_MAX_HP]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1185,154 +1095,14 @@ export default function App() {
     });
   }, [enrichedStores, searchQuery]);
 
-  // ============================================================================
-  // HANDLERS: LANDING, EASTER EGGS, LOGIN GATE, STORE ACTIONS
-  // ============================================================================
-  const triggerEasterToast = (msg) => {
-    setEasterToast(msg);
-    setTimeout(() => setEasterToast(''), 3600);
-  };
-
-  const handleEnterViceCity = () => {
-    soundEngine.stopRadio();
-    setRadioStation('OFF');
-    soundEngine.playEngineRev();
-    setEnteredCity(true);
-  };
-
-  const handleOrionStarTap = (starIdx) => {
-    soundEngine.playChime(523.25 + starIdx * 130, 783.99 + starIdx * 150, 0.14);
-    if (orionUnlocked) {
-      setShootingStarKey((k) => k + 1);
-      soundEngine.playConstellationArp(false);
-      triggerEasterToast("ORION'S BELT // GALAXY S-SERIES OVERDRIVE");
-      return;
-    }
-
-    if (starIdx === orionStep) {
-      const nextStep = orionStep + 1;
-      setOrionStep(nextStep);
-      if (nextStep === 3) {
-        setOrionUnlocked(true);
-        setShootingStarKey((k) => k + 1);
-        soundEngine.playConstellationArp(false);
-        triggerEasterToast("ORION'S BELT LOCKED // GALAXY S-SERIES OVERDRIVE!");
-      }
-    } else {
-      setOrionStep(starIdx === 0 ? 1 : 0);
-    }
-  };
-
-  const handleChopperTap = () => {
-    soundEngine.playPoliceSiren();
-    setChopperSirenActive(true);
-    triggerEasterToast('5-STAR PURSUIT // VCPD CHOPPER ON YOUR TAIL!');
-    setTimeout(() => setChopperSirenActive(false), 3200);
-  };
-
-  const handleSpeedboatTap = () => {
-    soundEngine.playNitroBoost();
-    setSpeedboatBoosted(true);
-    triggerEasterToast('OCEAN DRIVE HYDRO-BOOST // +20 KNOTS!');
-    setTimeout(() => setSpeedboatBoosted(false), 2000);
-  };
-
-  const handleBillboardTap = () => {
-    const next = !nightVisionMode;
-    setNightVisionMode(next);
-    soundEngine.playChime(next ? 440 : 880, next ? 880 : 440, 0.18);
-    triggerEasterToast(
-      next ? 'GALAXY AI NIGHT-VISION SHADER: ENGAGED' : 'VICE CITY SUNSET PALETTE: RESTORED'
-    );
-  };
-
-  const handleCheatTap = () => {
-    const nextCount = cheatTapCount + 1;
-    soundEngine.playChime(380 + nextCount * 75, 580 + nextCount * 90, 0.1);
-    if (nextCount >= 6) {
-      setCheatTapCount(0);
-      setCheatCashRain(true);
-      soundEngine.playConstellationArp(true);
-      triggerEasterToast('CHEAT ACTIVATED: $1,400 FILL YOUR FRIDGE OVERDRIVE!');
-      setTimeout(() => setCheatCashRain(false), 3600);
-    } else {
-      setCheatTapCount(nextCount);
-    }
-  };
-
-  const handleCycleRadio = () => {
-    const stations = ['OFF', 'FLASH FM', 'V-ROCK', 'FEVER 105'];
-    const nextStation = stations[(stations.indexOf(radioStation) + 1) % stations.length];
-    setRadioStation(nextStation);
-    if (nextStation === 'OFF') {
-      soundEngine.stopRadio();
-      triggerEasterToast('CAR STEREO: OFF');
-    } else {
-      soundEngine.startRadio(nextStation);
-      triggerEasterToast(`TUNED TO ${nextStation} (80s SYNTH)`);
-    }
-  };
-
-  const handleStoreCardClick = (store) => {
-    soundEngine.playChime(440, 660, 0.1);
-    if (loggedStoreId === store.id) {
-      setDetailStoreId(store.id);
-    } else {
-      setLoginModalStore(store);
-      setPasscodeInput('');
-      setLoginError('');
-    }
-  };
-
-  const handlePasscodeSubmit = (e) => {
-    if (e) e.preventDefault();
-    if (!loginModalStore) return;
-    if (passcodeInput.trim() === loginModalStore.passcode) {
-      soundEngine.playEngineRev();
-      setLoggedStoreId(loginModalStore.id);
-      setLoginModalStore(null);
-      setPasscodeInput('');
-      setLoginError('');
-    } else {
-      soundEngine.playChime(220, 160, 0.2);
-      setLoginError('INVALID CREW PASSCODE. CHECK REGISTER OR ASK TM.');
-    }
-  };
-
-  const handleQuickDemoLogin = (store) => {
-    soundEngine.playEngineRev();
-    setLoggedStoreId(store.id);
-    setLoginModalStore(null);
-    setPasscodeInput('');
-    setLoginError('');
-  };
-
-  const handleDailyCheckIn = (storeId) => {
-    const todayKey = new Date().toISOString().slice(0, 10);
-    const record = dailyCheckIns[storeId] || { lastDate: '', streak: 0 };
-    if (record.lastDate === todayKey) return;
-
-    soundEngine.playConstellationArp(true);
-    const nextStreak = record.streak + 1;
-    setDailyCheckIns((prev) => ({
-      ...prev,
-      [storeId]: { lastDate: todayKey, streak: nextStreak }
-    }));
-    setBonusCharges((prev) => ({
-      ...prev,
-      [storeId]: (prev[storeId] || 0) + 1
-    }));
-  };
-
-  // ============================================================================
-  // HANDLERS: STAR ISLAND VAULT HEIST (60,000 HP — MAY 3 TO JUNE 27)
-  // ============================================================================
   const activeLockIndex = useMemo(() => {
-    if (vaultHp > 40000) return 0;
-    if (vaultHp > 20000) return 1;
+    const lock1Min = INITIAL_VAULT_LOCKS[0]?.thresholdMin ?? 0;
+    const lock2Min = INITIAL_VAULT_LOCKS[1]?.thresholdMin ?? 0;
+    if (vaultHp > lock1Min) return 0;
+    if (vaultHp > lock2Min) return 1;
     if (vaultHp > 0) return 2;
     return 3;
-  }, [vaultHp]);
+  }, [vaultHp, INITIAL_VAULT_LOCKS]);
 
   const handlePlantVaultCharge = () => {
     if (!loggedStore || loggedStore.availableCharges <= 0 || vaultHp <= 0) return;
@@ -1350,15 +1120,12 @@ export default function App() {
     const posY = Math.floor(26 + Math.random() * 44);
     const strikerStore = { ...loggedStore };
     const targetLockName = INITIAL_VAULT_LOCKS[Math.min(2, activeLockIndex)]?.name || 'STAR ISLAND VAULT';
+    const lock1Threshold = INITIAL_VAULT_LOCKS[0]?.thresholdMin ?? 0;
+    const lock2Threshold = INITIAL_VAULT_LOCKS[1]?.thresholdMin ?? 0;
 
     setPlantedCharges((prev) => [
       ...prev,
-      {
-        id: chargeId,
-        storeName: strikerStore.name,
-        x: posX,
-        y: posY
-      }
+      { id: chargeId, storeName: strikerStore.name, x: posX, y: posY }
     ]);
 
     setTimeout(() => {
@@ -1374,10 +1141,10 @@ export default function App() {
 
       setVaultHp((prevHp) => {
         const nextHp = Math.max(0, prevHp - damage);
-        if (prevHp > 40000 && nextHp <= 40000) {
+        if (prevHp > lock1Threshold && nextHp <= lock1Threshold) {
           setLockBreakers((b) => ({ ...b, 1: strikerStore.name }));
         }
-        if (prevHp > 20000 && nextHp <= 20000) {
+        if (prevHp > lock2Threshold && nextHp <= lock2Threshold) {
           setLockBreakers((b) => ({ ...b, 2: strikerStore.name }));
         }
         if (prevHp > 0 && nextHp === 0) {
@@ -1389,13 +1156,7 @@ export default function App() {
       const hitId = `hit-${Date.now()}-${Math.random()}`;
       setFloatingHits((prev) => [
         ...prev,
-        {
-          id: hitId,
-          damage,
-          isCrit,
-          left: `${posX}%`,
-          top: `${posY}%`
-        }
+        { id: hitId, damage, isCrit, left: `${posX}%`, top: `${posY}%` }
       ]);
       setTimeout(() => {
         setFloatingHits((prev) => prev.filter((h) => h.id !== hitId));
@@ -1417,9 +1178,6 @@ export default function App() {
     }, 1050);
   };
 
-  // ============================================================================
-  // HANDLERS: PAYPHONE HITS & TM ADMIN CONSOLE (0427)
-  // ============================================================================
   const openPayphoneModal = () => {
     soundEngine.playPayphoneRing();
     setPayphoneUnread(false);
@@ -1449,7 +1207,7 @@ export default function App() {
     setSyncStatus((prev) => ({
       ...prev,
       state: 'syncing',
-      message: 'Fetching Fleet Register & Sales (GID 230027)...'
+      message: 'Fetching Fleet Register & Weekly Sales (GID 230027)...'
     }));
 
     try {
@@ -1471,16 +1229,14 @@ export default function App() {
         const sHeaders = salesRows[0].map((h) => h.toLowerCase());
         const idCol = sHeaders.findIndex((h) => h.includes('id') || h.includes('code') || h.includes('store'));
         const salesCol = sHeaders.findIndex(
-          (h) => h.includes('sale') || h.includes('actual') || h.includes('rev') || h.includes('total') || h.includes('$')
+          (h) => h.includes('sale') || h.includes('actual') || h.includes('rev') || h.includes('unit') || h.includes('total')
         );
 
         for (let i = 1; i < salesRows.length; i++) {
           const r = salesRows[i];
           const key = (r[idCol >= 0 ? idCol : 0] || '').trim().toUpperCase();
           const val = parseNumeric(r[salesCol >= 0 ? salesCol : r.length - 1], NaN);
-          if (key && !Number.isNaN(val)) {
-            salesMap[key] = val;
-          }
+          if (key && !Number.isNaN(val)) salesMap[key] = val;
         }
       }
 
@@ -1488,38 +1244,6 @@ export default function App() {
       setStores((prevStores) =>
         prevStores.map((store) => {
           let updated = { ...store };
-
-          if (regRows.length > 1) {
-            const rHeaders = regRows[0].map((h) => h.toLowerCase());
-            const idIdx = rHeaders.findIndex((h) => h.includes('id') || h.includes('code'));
-            const nameIdx = rHeaders.findIndex((h) => h.includes('store') || h.includes('name'));
-            const carIdx = rHeaders.findIndex((h) => h.includes('car') || h.includes('vehicle'));
-            const passIdx = rHeaders.findIndex((h) => h.includes('pass') || h.includes('pin'));
-            const cutIdx = rHeaders.findIndex((h) => h.includes('cut'));
-            const fullIdx = rHeaders.findIndex((h) => h.includes('full') || h.includes('target'));
-
-            const matchRow = regRows.slice(1).find((r) => {
-              const cellId = (r[idIdx >= 0 ? idIdx : 0] || '').toUpperCase();
-              const cellName = (r[nameIdx >= 0 ? nameIdx : 1] || '').toLowerCase();
-              return cellId === store.id || cellName === store.name.toLowerCase();
-            });
-
-            if (matchRow) {
-              updatedCount++;
-              if (nameIdx >= 0 && matchRow[nameIdx]) updated.name = matchRow[nameIdx];
-              if (carIdx >= 0 && matchRow[carIdx]) updated.car = matchRow[carIdx];
-              if (passIdx >= 0 && matchRow[passIdx]) updated.passcode = matchRow[passIdx];
-              if (cutIdx >= 0 && matchRow[cutIdx]) {
-                const parsedCut = parseNumeric(matchRow[cutIdx], updated.cutInTarget);
-                if (parsedCut > 0) updated.cutInTarget = parsedCut;
-              }
-              if (fullIdx >= 0 && matchRow[fullIdx]) {
-                const parsedFull = parseNumeric(matchRow[fullIdx], updated.fullTarget);
-                if (parsedFull > 0) updated.fullTarget = parsedFull;
-              }
-            }
-          }
-
           const saleById = salesMap[store.id.toUpperCase()];
           const saleByName = salesMap[store.name.toUpperCase()];
           if (saleById !== undefined) {
@@ -1529,7 +1253,6 @@ export default function App() {
             updated.currentSales = saleByName;
             updatedCount++;
           }
-
           return updated;
         })
       );
@@ -1538,16 +1261,16 @@ export default function App() {
       soundEngine.playChime(659.25, 1046.5, 0.22);
       setSyncStatus({
         state: 'success',
-        message: `Live CSV Sync Complete (${Math.max(regRows.length - 1, 24)} Fleet rows checked)`,
+        message: `Live CSV Sync Complete (${Math.max(regRows.length - 1, region.fleet.length)} rows checked)`,
         lastSynced: nowTime,
         rowsParsed: updatedCount
       });
-    } catch (err) {
+    } catch {
       soundEngine.playChime(240, 180, 0.2);
       setSyncStatus({
         state: 'error',
         message:
-          'Unable to reach Google Sheet CSV (check sheet sharing is "Anyone with link can view"). Local cache preserved.',
+          'Unable to reach Google Sheet CSV (ensure sharing is "Anyone with link can view"). Local cache preserved.',
         lastSynced: syncStatus.lastSynced,
         rowsParsed: 0
       });
@@ -1587,15 +1310,12 @@ export default function App() {
   const handlePayphoneFieldChange = (weekNum, field, value) => {
     setPayphoneHits((prev) => ({
       ...prev,
-      [weekNum]: {
-        ...prev[weekNum],
-        [field]: value
-      }
+      [weekNum]: { ...prev[weekNum], [field]: value }
     }));
   };
 
   // ============================================================================
-  // RENDER: 1. LANDING SPLASH SCREEN (FULL-SCREEN SKY EASTER EGGS + HERO)
+  // RENDER: 1. LANDING SPLASH SCREEN
   // ============================================================================
   if (!enteredCity) {
     return (
@@ -1659,9 +1379,8 @@ export default function App() {
           <div className="fixed inset-0 pointer-events-none z-20 animate-pulse bg-gradient-to-r from-[#ff2a85]/15 via-transparent to-[#00f0ff]/15" />
         )}
 
-        {/* Top Co-Branding Bar */}
         <header className="relative z-20 flex items-center justify-between max-w-lg mx-auto w-full pt-1">
-          <BrandLogosBar />
+          <BrandLogosBar regionCode={region.code} />
 
           <div className="flex items-center gap-1.5">
             <button
@@ -1671,7 +1390,6 @@ export default function App() {
                   ? 'bg-[#ff2a85]/25 border-[#ff2a85] text-[#ffcc00] shadow-[0_0_12px_rgba(255,42,133,0.5)]'
                   : 'bg-[#1a0b30]/90 border-white/15 text-purple-200/80 hover:border-[#00f0ff]'
               }`}
-              title="Cycle 80s Car Radio Station"
             >
               <Radio className={`w-3.5 h-3.5 ${radioStation !== 'OFF' ? 'animate-spin' : ''}`} />
               <span>{radioStation === 'OFF' ? 'RADIO' : radioStation}</span>
@@ -1687,33 +1405,32 @@ export default function App() {
           </div>
         </header>
 
-        {/* Easter Egg Toast Banner */}
         {easterToast && (
           <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-[#120822]/95 border-2 border-[#ffcc00] text-[#ffcc00] px-4 py-2 rounded-2xl text-center font-vice text-base tracking-wider shadow-[0_0_25px_rgba(255,204,0,0.65)]">
             {easterToast}
           </div>
         )}
 
-        {/* Center Floating Title & Briefing */}
         <main className="relative z-10 max-w-lg mx-auto w-full my-auto py-4 space-y-4">
-          <div className="text-center space-y-1.5 pt-8 sm:pt-12">
+          <div className="text-center space-y-1.5 pt-6 sm:pt-10">
             <button
               onClick={handleCheatTap}
               className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#120822]/85 border border-[#ff2a85]/70 text-[#ff85b8] text-[10px] font-extrabold uppercase tracking-widest hover:border-[#ffcc00] transition cursor-pointer backdrop-blur-md"
             >
               <Flame className="w-3 h-3 text-[#ffcc00]" />
-              <span>MAY 3 – JUNE 27 • 24 WA STORES</span>
+              <span>
+                PARTNER REWARD PROGRAM • MAY 3 – JUNE 27 • {region.fleet.length} {region.code} STORES
+              </span>
             </button>
 
             <h1 className="font-vice text-6xl sm:text-7xl leading-[0.88] chrome-title">
               VICE CITY HUSTLE
             </h1>
             <p className="font-vice text-2xl sm:text-3xl text-[#00f0ff] tracking-widest drop-shadow-[0_0_12px_rgba(0,240,255,0.95)]">
-              THE S-SERIES HEIST
+              THE S-SERIES REWARD ({region.label.toUpperCase()})
             </p>
           </div>
 
-          {/* Hero Supercar Showcase */}
           <div className="max-w-xs mx-auto">
             <SupercarVisual
               imgSrc="/wa-01.png"
@@ -1724,41 +1441,27 @@ export default function App() {
             />
           </div>
 
-          {/* Mission Briefing Card */}
-          <div className="font-body bg-[#170a2c]/82 backdrop-blur-md border border-[#ff2a85]/45 rounded-2xl p-4 text-left shadow-[0_12px_40px_rgba(0,0,0,0.65)] space-y-2.5">
+          {/* Partner Reward Briefing Card */}
+          <div className="font-body bg-[#170a2c]/82 backdrop-blur-md border border-[#ff2a85]/45 rounded-2xl p-4 text-left shadow-[0_12px_40px_rgba(0,0,0,0.65)] space-y-3">
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
               <span className="font-vice text-lg text-[#ffcc00] tracking-wider flex items-center gap-2">
                 <Crosshair className="w-4 h-4 text-[#ff2a85]" />
-                SYNDICATE BRIEFING
+                {region.code} REWARD BRIEFING
               </span>
               <span className="text-[11px] font-bold text-[#00f0ff] bg-[#00f0ff]/10 px-2 py-0.5 rounded">
-                POOL: $1,400 FYF
+                POOL: ${region.poolTotal.toLocaleString()} FYF
               </span>
             </div>
 
             <p className="text-xs text-purple-100/90 leading-relaxed">
-              From <span className="text-white font-bold">May 3 to June 27</span>, 24 JB Hi-Fi WA crews race for the{' '}
-              <span className="text-[#ffcc00] font-bold">Next-Gen Galaxy S-Series (NDA Classified)</span> launch.
-              Hit <span className="text-[#00f0ff] font-bold">Cut-In</span> to ignite underglow, breach the{' '}
-              <span className="text-white font-bold">60,000 HP Star Island Vault</span> together to unlock the{' '}
-              <span className="text-[#ffcc00] font-bold">$1,400 Fill Your Fridge Pool</span> (split across the Top 5
-              Turf Crews), plus spot prizes on every Vault Lock!
+              Rewarding our JB Hi-Fi {region.code} partners for supporting the{' '}
+              <span className="text-[#ffcc00] font-bold">Next-Gen Galaxy S-Series (NDA)</span> launch.
+              Track your store&apos;s <span className="text-[#00f0ff] font-bold">unit target</span> (updated weekly), check in daily for bonus Nitro, and breach the{' '}
+              <span className="text-white font-bold">{VAULT_MAX_HP.toLocaleString()} HP Vault</span> to unlock the{' '}
+              <span className="text-[#ffcc00] font-bold">${region.poolTotal.toLocaleString()} Fill Your Fridge Reward Pool</span>.
             </p>
 
-            <div className="grid grid-cols-3 gap-2 pt-0.5 text-center">
-              <div className="bg-[#120822]/90 border border-[#00f0ff]/30 rounded-xl p-2">
-                <div className="font-vice text-lg text-[#00f0ff]">25% STEPS</div>
-                <div className="text-[10px] text-purple-200/75 font-semibold">+1 Star & Nitro</div>
-              </div>
-              <div className="bg-[#120822]/90 border border-[#ff2a85]/30 rounded-xl p-2">
-                <div className="font-vice text-lg text-[#ff2a85]">60K VAULT</div>
-                <div className="text-[10px] text-purple-200/75 font-semibold">3 Locks + Spot Prizes</div>
-              </div>
-              <div className="bg-[#120822]/90 border border-[#ffcc00]/30 rounded-xl p-2">
-                <div className="font-vice text-lg text-[#ffcc00]">TOP 5 FYF</div>
-                <div className="text-[10px] text-purple-200/75 font-semibold">$1,400 Fridge Pool</div>
-              </div>
-            </div>
+            <HowToPlayStrip />
           </div>
 
           <button
@@ -1779,7 +1482,7 @@ export default function App() {
   }
 
   // ============================================================================
-  // RENDER: 2. MAIN APPLICATION SHELL (HEADER + ACTIVE VIEW + BOTTOM NAV)
+  // RENDER: 2. MAIN APPLICATION SHELL
   // ============================================================================
   const vaultPercent = Math.max(0, Math.min(100, (vaultHp / VAULT_MAX_HP) * 100));
 
@@ -1856,7 +1559,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Persistent Top App Bar */}
       <header className="sticky top-0 z-30 bg-[#120822]/90 backdrop-blur-md border-b border-[#ff2a85]/35">
         <div className="max-w-xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -1866,16 +1568,15 @@ export default function App() {
               title="Back to Vice City Splash"
             >
               <div className="font-vice text-2xl leading-none tracking-wider bg-gradient-to-r from-white via-[#00f0ff] to-[#ff2a85] bg-clip-text text-transparent">
-                VICE CITY HUSTLE
+                VICE CITY HUSTLE • {region.code}
               </div>
               <div className="text-[10px] font-bold text-purple-300/75 tracking-widest">
-                MAY 3 – JUNE 27 • NEXT-GEN S-SERIES
+                PARTNER REWARD • MAY 3 – JUNE 27
               </div>
             </button>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* Payphone Weekly Bounty Badge */}
             <button
               onClick={openPayphoneModal}
               className="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#ffcc00]/15 border border-[#ffcc00]/70 text-[#ffcc00] hover:bg-[#ffcc00]/25 transition cursor-pointer"
@@ -1887,7 +1588,6 @@ export default function App() {
               )}
             </button>
 
-            {/* Audio Mute Toggle */}
             <button
               onClick={toggleMute}
               className="p-2 rounded-full bg-[#1d0e36] border border-white/15 text-[#00f0ff] hover:border-[#00f0ff] transition cursor-pointer"
@@ -1898,7 +1598,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Active Logged-In Store Banner */}
         {loggedStore && (
           <div className="bg-gradient-to-r from-[#ff2a85]/20 via-[#1b0c34] to-[#00f0ff]/20 border-t border-white/10 px-3.5 py-1.5">
             <div className="max-w-xl mx-auto flex items-center justify-between text-xs">
@@ -1932,15 +1631,11 @@ export default function App() {
         )}
       </header>
 
-      {/* ========================================================================
-          ACTIVE VIEW CONTENT
-      ======================================================================== */}
       <main className="relative z-10 max-w-xl mx-auto px-3.5 pt-3 space-y-4">
-        {/* Compact Centered Rival Intel Pill (aligned neatly inside main column) */}
         <button
           onClick={() => setIntelIndex((prev) => (prev + 1) % tickerHeadlines.length)}
           className="w-full bg-[#17092b]/90 border border-[#ff2a85]/40 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-left hover:border-[#00f0ff] transition cursor-pointer backdrop-blur-md"
-          title="Tap for next live syndicate update"
+          title="Tap for next live update"
         >
           <span className="shrink-0 font-vice text-xs px-1.5 py-0.5 rounded bg-[#ff2a85] text-white tracking-wider">
             LIVE INTEL
@@ -1951,27 +1646,28 @@ export default function App() {
         </button>
 
         {/* ----------------------------------------------------------------------
-            VIEW 1: CREW GARAGE (24 STORES)
+            VIEW 1: CREW GARAGE (WITH 3-STEP STRIP & UNIT TARGETS)
         ---------------------------------------------------------------------- */}
         {activeTab === 'fleet' && (
           <section className="space-y-3.5">
+            <HowToPlayStrip />
+
             <div className="flex items-end justify-between">
               <div>
                 <h2 className="font-vice text-3xl text-white tracking-wider leading-none">
-                  CREW GARAGE
+                  {region.code} CREW GARAGE
                 </h2>
                 <p className="text-xs text-purple-200/75 mt-0.5">
-                  Tap your JB Hi-Fi WA store to unlock your supercar & check in
+                  Tap your JB Hi-Fi {region.code} store to check in • Sales sync weekly
                 </p>
               </div>
               <div className="text-right">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#00f0ff] block">
-                  {filteredStores.length} / 24 CREWS
+                  {filteredStores.length} / {region.fleet.length} CREWS
                 </span>
               </div>
             </div>
 
-            {/* Search Filter */}
             <div className="relative">
               <Search className="w-4 h-4 text-purple-300/60 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -1983,7 +1679,6 @@ export default function App() {
               />
             </div>
 
-            {/* 24-Store Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {filteredStores.map((store) => {
                 const isLogged = loggedStoreId === store.id;
@@ -2001,7 +1696,6 @@ export default function App() {
                         : 'border-white/15 hover:border-[#ff2a85]/60'
                     }`}
                   >
-                    {/* Top Row: Store Name & Lock/Logged Badge */}
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-1.5">
@@ -2032,7 +1726,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Supercar Visual */}
                     <div className="my-2">
                       <SupercarVisual
                         imgSrc={store.img}
@@ -2043,10 +1736,11 @@ export default function App() {
                       />
                     </div>
 
-                    {/* Progress Bar */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-extrabold text-white">{store.pct}% TO FULL</span>
+                        <span className="font-extrabold text-white">
+                          {store.pct}% TO TARGET
+                        </span>
                         <span className="font-bold text-[#ffcc00]">
                           {store.repScore.toLocaleString()} REP
                         </span>
@@ -2065,7 +1759,6 @@ export default function App() {
                         />
                       </div>
 
-                      {/* Bottom Row: Cut-In Status + Wanted Stars + Nitro Charges */}
                       <div className="flex items-center justify-between pt-1">
                         <span
                           className={`text-[10px] font-extrabold ${
@@ -2074,7 +1767,7 @@ export default function App() {
                         >
                           {store.cutInReached
                             ? '● UNDERGLOW ACTIVE'
-                            : `CUT-IN: $${Math.round(store.cutInTarget / 1000)}K`}
+                            : '● UNLOCKING CUT-IN'}
                         </span>
 
                         <div className="flex items-center gap-2">
@@ -2105,27 +1798,27 @@ export default function App() {
         )}
 
         {/* ----------------------------------------------------------------------
-            VIEW 2: TURF RANK LEADERBOARD & $1,400 FYF TOP-5 SPLIT
+            VIEW 2: TURF RANK LEADERBOARD & FYF REWARD SPLIT
         ---------------------------------------------------------------------- */}
         {activeTab === 'leaderboard' && (
           <section className="space-y-4">
             <div className="flex items-end justify-between">
               <div>
                 <h2 className="font-vice text-3xl text-white tracking-wider leading-none">
-                  TURF RANK & $1,400 FYF POOL
+                  {region.code} TURF RANK & ${region.poolTotal.toLocaleString()} FYF POOL
                 </h2>
                 <p className="text-xs text-purple-200/75 mt-0.5">
-                  Breaching the 60,000 HP Vault unlocks the $1,400 Fill Your Fridge split for Top 5
+                  Breaching the {VAULT_MAX_HP.toLocaleString()} HP Vault unlocks the $
+                  {region.poolTotal.toLocaleString()} Fill Your Fridge Reward Pool
                 </p>
               </div>
               <Trophy className="w-7 h-7 text-[#ffcc00]" />
             </div>
 
-            {/* Option A: $1,400 Fill Your Fridge Top 5 Payout Breakdown */}
             <div className="bg-[#180a2e]/92 border border-[#ffcc00]/45 rounded-2xl p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-vice text-base text-[#ffcc00] tracking-wider">
-                  VAULT UNLOCK PAYOUT: $1,400 FILL YOUR FRIDGE
+                  VAULT REWARD PAYOUT: ${region.poolTotal.toLocaleString()} FILL YOUR FRIDGE
                 </span>
                 <span
                   className={`text-[9px] font-extrabold px-2 py-0.5 rounded ${
@@ -2137,7 +1830,11 @@ export default function App() {
                   {vaultHp === 0 ? 'UNLOCKED!' : `${vaultHp.toLocaleString()} HP LEFT`}
                 </span>
               </div>
-              <div className="grid grid-cols-5 gap-1.5 text-center">
+              <div
+                className={`grid ${
+                  TOP5_FYF_SPLIT.length === 2 ? 'grid-cols-2' : 'grid-cols-5'
+                } gap-1.5 text-center`}
+              >
                 {TOP5_FYF_SPLIT.map((tier) => (
                   <div
                     key={tier.rank}
@@ -2155,49 +1852,52 @@ export default function App() {
               </div>
             </div>
 
-            {/* Top 3 Podium Cards */}
-            <div className="grid grid-cols-3 gap-2 pt-1">
-              {[rankedStores[1], rankedStores[0], rankedStores[2]].map((podiumStore, idx) => {
-                if (!podiumStore) return null;
-                const rankNum = idx === 0 ? 2 : idx === 1 ? 1 : 3;
-                const isFirst = rankNum === 1;
-                const prizeAmount = rankNum === 1 ? 450 : rankNum === 2 ? 350 : 250;
-                return (
-                  <div
-                    key={podiumStore.id}
-                    className={`rounded-2xl p-2.5 text-center border flex flex-col justify-between ${
-                      isFirst
-                        ? 'bg-gradient-to-b from-[#ffcc00]/25 to-[#1a0b30] border-[#ffcc00] -mt-2 shadow-[0_0_24px_rgba(255,204,0,0.3)]'
-                        : 'bg-[#190b30]/90 border-white/15'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex justify-center mb-1">
-                        {isFirst ? (
-                          <Crown className="w-5 h-5 text-[#ffcc00] fill-[#ffcc00]" />
-                        ) : (
-                          <span className="font-vice text-lg text-[#00f0ff]">#{rankNum}</span>
-                        )}
+            {rankedStores.length >= 3 && (
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                {[rankedStores[1], rankedStores[0], rankedStores[2]].map((podiumStore, idx) => {
+                  if (!podiumStore) return null;
+                  const rankNum = idx === 0 ? 2 : idx === 1 ? 1 : 3;
+                  const isFirst = rankNum === 1;
+                  const prizeAmount =
+                    TOP5_FYF_SPLIT.find((t) => t.rank === rankNum)?.fyf ?? 250;
+                  return (
+                    <div
+                      key={podiumStore.id}
+                      className={`rounded-2xl p-2.5 text-center border flex flex-col justify-between ${
+                        isFirst
+                          ? 'bg-gradient-to-b from-[#ffcc00]/25 to-[#1a0b30] border-[#ffcc00] -mt-2 shadow-[0_0_24px_rgba(255,204,0,0.3)]'
+                          : 'bg-[#190b30]/90 border-white/15'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex justify-center mb-1">
+                          {isFirst ? (
+                            <Crown className="w-5 h-5 text-[#ffcc00] fill-[#ffcc00]" />
+                          ) : (
+                            <span className="font-vice text-lg text-[#00f0ff]">#{rankNum}</span>
+                          )}
+                        </div>
+                        <div className="font-bold text-xs text-white truncate">
+                          {podiumStore.name}
+                        </div>
+                        <div className="font-vice text-2xl text-[#ffcc00] leading-tight mt-0.5">
+                          {podiumStore.pct}%
+                        </div>
                       </div>
-                      <div className="font-bold text-xs text-white truncate">{podiumStore.name}</div>
-                      <div className="font-vice text-2xl text-[#ffcc00] leading-tight mt-0.5">
-                        {podiumStore.pct}%
+                      <div className="mt-1 pt-1 border-t border-white/10 text-[10px] font-bold text-[#00f0ff]">
+                        ${prizeAmount} FYF SPOT
                       </div>
                     </div>
-                    <div className="mt-1 pt-1 border-t border-white/10 text-[10px] font-bold text-[#00f0ff]">
-                      ${prizeAmount} FYF SPOT
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
 
-            {/* Full 24-Crew Standings */}
             <div className="space-y-2.5">
-              {rankedStores.map((store, idx) => {
-                const rank = idx + 1;
-                const wantedPct = Math.min(100, Math.round((store.pct / 125) * 100));
+              {rankedStores.map((store, index) => {
+                const rank = index + 1;
                 const fyfTier = TOP5_FYF_SPLIT.find((t) => t.rank === rank);
+                const wantedPct = Math.min(100, Math.round((store.pct / 125) * 100));
 
                 return (
                   <div
@@ -2250,7 +1950,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* 5-Star Wanted Level Milestone Bar */}
                     <div className="mt-2.5 pt-2 border-t border-white/10">
                       <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-1">
@@ -2290,17 +1989,18 @@ export default function App() {
         )}
 
         {/* ----------------------------------------------------------------------
-            VIEW 3: STAR ISLAND VAULT HEIST (60,000 HP — MAY 3 TO JUNE 27)
+            VIEW 3: STAR ISLAND VAULT HEIST
         ---------------------------------------------------------------------- */}
         {activeTab === 'vault' && (
           <section className="space-y-4">
             <div className="flex items-end justify-between">
               <div>
                 <h2 className="font-vice text-3xl text-white tracking-wider leading-none">
-                  STAR ISLAND VAULT HEIST
+                  {region.code} STAR ISLAND VAULT
                 </h2>
                 <p className="text-xs text-purple-200/75 mt-0.5">
-                  Breach all 60,000 HP by June 27 to unlock the $1,400 FYF Top-5 Pool
+                  Breach all {VAULT_MAX_HP.toLocaleString()} HP by June 27 to unlock the $
+                  {region.poolTotal.toLocaleString()} FYF Reward Pool
                 </p>
               </div>
               <div className="text-right">
@@ -2310,13 +2010,11 @@ export default function App() {
               </div>
             </div>
 
-            {/* Co-Op Vault Boss Arena Card */}
             <div
               className={`relative rounded-3xl p-4 bg-gradient-to-b from-[#230e42]/95 to-[#130724]/95 border-2 border-[#ff2a85] shadow-[0_0_35px_rgba(255,42,133,0.3)] overflow-hidden ${
                 vaultShaking ? 'animate-vault-shake' : ''
               }`}
             >
-              {/* Floating Combat Damage Popups */}
               {floatingHits.map((hit) => (
                 <div
                   key={hit.id}
@@ -2335,13 +2033,12 @@ export default function App() {
                 </div>
               ))}
 
-              {/* Vault HP Readout */}
               <div className="text-center space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-widest uppercase text-[#00f0ff] bg-[#00f0ff]/10 px-3 py-0.5 rounded-full">
                   <ShieldAlert className="w-3.5 h-3.5" />
                   {vaultHp > 0
-                    ? 'VAULT ARMOR INTEGRITY (UNLOCKS $1,400 FYF)'
-                    : 'VAULT BREACHED — $1,400 FYF POOL UNLOCKED!'}
+                    ? `${region.code} VAULT ARMOR (UNLOCKS $${region.poolTotal.toLocaleString()} FYF)`
+                    : `VAULT BREACHED — $${region.poolTotal.toLocaleString()} FYF POOL UNLOCKED!`}
                 </div>
 
                 <div className="font-vice text-5xl sm:text-6xl text-white tracking-wider drop-shadow-[0_0_16px_rgba(255,204,0,0.45)]">
@@ -2352,7 +2049,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Vault Door Visual + Planted Armed Charges */}
               <div className="relative my-3 flex items-center justify-center">
                 {vaultHp > 0 ? (
                   !vaultClosedErr ? (
@@ -2382,7 +2078,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Planted Armed C4 / Nitro Charges stuck onto the Vault Door */}
                 {plantedCharges.map((charge) => (
                   <div
                     key={charge.id}
@@ -2416,7 +2111,6 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Vault HP Bar with 3 Lock Dividers */}
               <div className="my-2">
                 <div className="h-4 w-full bg-[#0b0416] rounded-full p-0.5 border border-white/15 relative overflow-hidden">
                   <div
@@ -2428,7 +2122,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 3 Security Locks + Mystery Briefcase Bounties */}
               <div className="grid grid-cols-3 gap-2 my-3">
                 {INITIAL_VAULT_LOCKS.map((lock, idx) => {
                   const isBroken = vaultHp <= lock.thresholdMin;
@@ -2483,7 +2176,6 @@ export default function App() {
                 })}
               </div>
 
-              {/* Plant Nitro Charge Action Area */}
               {!loggedStore ? (
                 <button
                   onClick={() => setActiveTab('fleet')}
@@ -2518,7 +2210,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Live Battle Feed */}
             <div className="bg-[#180a2e]/90 border border-white/12 rounded-2xl p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <h3 className="font-vice text-xl text-[#00f0ff] tracking-wider">
@@ -2583,7 +2274,7 @@ export default function App() {
                   TM COMMAND CONSOLE
                 </h2>
                 <p className="text-xs text-purple-200/75 mt-0.5">
-                  Territory Manager controls, Google Sheet sync & bounty editor
+                  Territory Manager controls, weekly Google Sheet sync & bounty editor
                 </p>
               </div>
               <Sliders className="w-7 h-7 text-[#ff2a85]" />
@@ -2600,7 +2291,7 @@ export default function App() {
                 <div>
                   <h3 className="font-vice text-2xl text-white">ENTER TM PASSCODE</h3>
                   <p className="text-xs text-purple-200/75">
-                    Restricted to Samsung / JB Hi-Fi WA Territory Management
+                    Restricted to Samsung / JB Hi-Fi Territory Management
                   </p>
                 </div>
 
@@ -2634,7 +2325,37 @@ export default function App() {
                   </div>
                 )}
 
-                {/* 1. Live Google Sheet CSV Sync */}
+                <div className="bg-[#180a2e]/90 border border-[#ffcc00]/45 rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-vice text-xl text-[#ffcc00]">
+                      TERRITORY / STATE SILO SWITCHER
+                    </h3>
+                    <span className="text-[10px] font-bold text-purple-200/75">
+                      ACTIVE: {region.label.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['WA', 'SA', 'NT'].map((code) => (
+                      <button
+                        key={code}
+                        onClick={() => handleSwitchRegion(code)}
+                        className={`py-2 rounded-xl font-vice text-lg tracking-wider border transition cursor-pointer ${
+                          regionCode === code
+                            ? 'bg-[#ffcc00] text-[#120822] border-[#ffcc00]'
+                            : 'bg-black/40 text-purple-200 border-white/15 hover:border-[#00f0ff]'
+                        }`}
+                      >
+                        {code} ({REGION_CONFIGS[code].fleet.length})
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-purple-200/75">
+                    Share state-locked URLs (<code className="text-[#00f0ff]">?state=wa</code>,{' '}
+                    <code className="text-[#00f0ff]">?state=sa</code>,{' '}
+                    <code className="text-[#00f0ff]">?state=nt</code>). Base URL defaults to WA-only.
+                  </p>
+                </div>
+
                 <div className="bg-[#180a2e]/90 border border-[#00f0ff]/40 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -2667,7 +2388,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* 2. Weekly Payphone Hit Editor (Weeks 1-4) */}
                 <div className="bg-[#180a2e]/90 border border-[#ffcc00]/40 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -2733,7 +2453,7 @@ export default function App() {
 
                     <div>
                       <label className="text-[10px] font-bold uppercase text-purple-300">
-                        Bounty Reward
+                        Reward Payout
                       </label>
                       <input
                         type="text"
@@ -2747,7 +2467,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 3. Bonus Nitro Charges & Vault Boss Controls */}
                 <div className="bg-[#180a2e]/90 border border-[#ff2a85]/40 rounded-2xl p-4 space-y-3">
                   <h3 className="font-vice text-xl text-white flex items-center gap-2">
                     <Sparkles className="w-5 h-5 text-[#ff2a85]" />
@@ -2786,7 +2505,7 @@ export default function App() {
                       onClick={handleResetVaultHp}
                       className="px-4 py-2 rounded-xl bg-[#ff2a85]/20 border border-[#ff2a85] text-[#ff85b8] font-vice text-lg tracking-wider hover:bg-[#ff2a85] hover:text-white transition cursor-pointer"
                     >
-                      RESET VAULT (60K)
+                      RESET VAULT ({Math.round(VAULT_MAX_HP / 1000)}K)
                     </button>
                   </div>
                 </div>
@@ -2796,9 +2515,7 @@ export default function App() {
         )}
       </main>
 
-      {/* ========================================================================
-          MODAL 1: STORE PASSCODE LOGIN GATE
-      ======================================================================== */}
+      {/* MODAL 1: STORE PASSCODE LOGIN GATE */}
       {loginModalStore && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-[#1a0b30] border-2 border-[#00f0ff] rounded-3xl p-5 space-y-4 shadow-[0_0_45px_rgba(0,240,255,0.35)]">
@@ -2866,9 +2583,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ========================================================================
-          MODAL 2: STORE GARAGE TELEMETRY, DAILY CHECK-IN & BOH CREW CARD
-      ======================================================================== */}
+      {/* MODAL 2: STORE GARAGE TELEMETRY */}
       {detailStore && (() => {
         const todayKey = new Date().toISOString().slice(0, 10);
         const checkInInfo = dailyCheckIns[detailStore.id] || { lastDate: '', streak: 0 };
@@ -2901,7 +2616,6 @@ export default function App() {
                 stretchReached={detailStore.stretchReached}
               />
 
-              {/* Target Milestones Grid */}
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div
                   className={`p-2 rounded-xl border ${
@@ -2911,9 +2625,7 @@ export default function App() {
                   }`}
                 >
                   <div className="text-[10px] font-bold">CUT-IN</div>
-                  <div className="font-vice text-lg">
-                    ${Math.round(detailStore.cutInTarget / 1000)}K
-                  </div>
+                  <div className="font-vice text-lg">{detailStore.cutInUnits} UNITS</div>
                   <div className="text-[9px] font-extrabold">
                     {detailStore.cutInReached ? 'UNDERGLOW ON' : 'LOCKED'}
                   </div>
@@ -2927,9 +2639,7 @@ export default function App() {
                   }`}
                 >
                   <div className="text-[10px] font-bold">100% TARGET</div>
-                  <div className="font-vice text-lg">
-                    ${Math.round(detailStore.fullTarget / 1000)}K
-                  </div>
+                  <div className="font-vice text-lg">{detailStore.fullUnits} UNITS</div>
                   <div className="text-[9px] font-extrabold">4 WANTED STARS</div>
                 </div>
 
@@ -2941,19 +2651,20 @@ export default function App() {
                   }`}
                 >
                   <div className="text-[10px] font-bold">+20% STRETCH</div>
-                  <div className="font-vice text-lg">120%</div>
+                  <div className="font-vice text-lg">
+                    {Math.round(detailStore.fullUnits * 1.2)} UNITS
+                  </div>
                   <div className="text-[9px] font-extrabold">
                     {detailStore.stretchReached ? 'GOLD CHROME' : 'LOCKED'}
                   </div>
                 </div>
               </div>
 
-              {/* Live Google-Sheet Synced Performance Summary */}
               <div className="bg-black/45 rounded-2xl p-3 border border-white/10 space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="text-purple-200/80">Next-Gen S-Series Volume:</span>
+                  <span className="text-purple-200/80">Next-Gen S-Series Units:</span>
                   <span className="font-bold text-white">
-                    ${detailStore.currentSales.toLocaleString()} ({detailStore.pct}%)
+                    {detailStore.currentUnits} / {detailStore.fullUnits} UNITS ({detailStore.pct}%)
                   </span>
                 </div>
                 <div className="flex justify-between text-xs">
@@ -2970,7 +2681,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Daily Shift Check-In (+1 Bonus Nitro per day) */}
               <button
                 onClick={() => handleDailyCheckIn(detailStore.id)}
                 disabled={checkedInToday}
@@ -2991,7 +2701,6 @@ export default function App() {
                 </span>
               </button>
 
-              {/* Back-of-House Crew PIN Card */}
               <div className="bg-[#120822] border border-dashed border-[#ff2a85]/50 rounded-xl p-2.5 flex items-center justify-between text-xs">
                 <div>
                   <div className="text-[10px] font-bold text-[#ff85b8] uppercase">
@@ -3021,9 +2730,7 @@ export default function App() {
         );
       })()}
 
-      {/* ========================================================================
-          MODAL 3: PAYPHONE HITS (WEEKLY BOUNTY ALERT WITH /payphone.png)
-      ======================================================================== */}
+      {/* MODAL 3: PAYPHONE HITS */}
       {payphoneModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-[#160829] border-2 border-[#ffcc00] rounded-3xl p-5 space-y-4 shadow-[0_0_50px_rgba(255,204,0,0.4)] relative overflow-hidden">
@@ -3080,7 +2787,7 @@ export default function App() {
                   {payphoneHits[activePayphoneWeek]?.target}
                 </p>
                 <div className="pt-1.5 border-t border-white/10">
-                  <div className="text-[9px] uppercase font-bold text-purple-300">BOUNTY PAYOUT</div>
+                  <div className="text-[9px] uppercase font-bold text-purple-300">REWARD PAYOUT</div>
                   <div className="text-xs font-extrabold text-[#00f0ff] mt-0.5">
                     {payphoneHits[activePayphoneWeek]?.reward}
                   </div>
@@ -3109,9 +2816,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ========================================================================
-          BOTTOM NAVIGATION BAR (FLEET / TURF RANK / VAULT HEIST / TM ADMIN)
-      ======================================================================== */}
+      {/* BOTTOM NAVIGATION BAR */}
       <nav className="fixed bottom-0 inset-x-0 z-40 bg-[#120822]/95 backdrop-blur-lg border-t border-[#ff2a85]/40 px-2 py-2">
         <div className="max-w-xl mx-auto grid grid-cols-4 gap-1">
           {[
