@@ -2914,7 +2914,7 @@ export default function App() {
                   aria-label="Feed Wasif Pizza"
                 >
                   <div
-                    className={`relative w-16 h-16 rounded-full border-2 border-[#ffcc00] bg-[#1a0b30] flex items-center justify-center shadow-[0_0_20px_rgba(255,204,0,0.5)] overflow-hidden transition-transform duration-150 ${
+                    className={`relative w-28 h-28 rounded-full border-4 border-[#ffcc00] bg-[#1a0b30] flex items-center justify-center shadow-[0_0_26px_rgba(255,204,0,0.65)] overflow-hidden transition-transform duration-150 ${
                       wasifMouthOpen ? 'scale-y-110 scale-x-95' : 'scale-100'
                     }`}
                   >
@@ -2926,10 +2926,10 @@ export default function App() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <span className="text-3xl">{wasifMouthOpen ? '😮' : '😠'}</span>
+                      <span className="text-5xl">{wasifMouthOpen ? '😮' : '😠'}</span>
                     )}
                     {wasifHitFlash && (
-                      <span className="absolute inset-0 flex items-center justify-center text-3xl bg-black/40">
+                      <span className="absolute inset-0 flex items-center justify-center text-5xl bg-black/40">
                         🍕
                       </span>
                     )}
