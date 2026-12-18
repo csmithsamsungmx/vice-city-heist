@@ -339,22 +339,29 @@ const buildPayphoneHits = (region) => ({
 // ============================================================================
 // 3. CUSTOM VISUAL COMPONENTS (BRAND LOGOS, FULL-SKY BACKDROP & SUPERCARS)
 // ============================================================================
-const BrandLogosBar = ({ regionCode = 'WA' }) => {
+const BrandLogosBar = ({ regionCode = 'WA', onSamsungTap }) => {
   const [samsungErr, setSamsungErr] = useState(false);
   const [jbErr, setJbErr] = useState(false);
 
   return (
     <div className="flex items-center gap-2 bg-[#1a0b30]/90 border border-white/15 px-3 py-1.5 rounded-full backdrop-blur-md">
-      {!samsungErr ? (
-        <img
-          src="/samsung-logo.png"
-          alt="Samsung"
-          onError={() => setSamsungErr(true)}
-          className="h-3.5 sm:h-4 w-auto object-contain"
-        />
-      ) : (
-        <span className="font-vice text-base sm:text-lg tracking-wider text-white">SAMSUNG</span>
-      )}
+      <button
+        type="button"
+        onClick={() => onSamsungTap && onSamsungTap()}
+        className="flex items-center cursor-pointer active:scale-95 transition-transform"
+        aria-label="Samsung"
+      >
+        {!samsungErr ? (
+          <img
+            src="/samsung-logo.png"
+            alt="Samsung"
+            onError={() => setSamsungErr(true)}
+            className="h-3.5 sm:h-4 w-auto object-contain"
+          />
+        ) : (
+          <span className="font-vice text-base sm:text-lg tracking-wider text-white">SAMSUNG</span>
+        )}
+      </button>
       <span className="text-[#ff2a85] font-bold text-xs">×</span>
       {!jbErr ? (
         <img
@@ -861,6 +868,177 @@ export default function App() {
   const [wasifImgErr, setWasifImgErr] = useState(false);
   const [wasifHitFlash, setWasifHitFlash] = useState(false);
   const [wasifMouthOpen, setWasifMouthOpen] = useState(false);
+
+  // Secret Easter Egg #2: Charlie's Lawn Mini-Game (Tap Samsung Logo 5x)
+  const [samsungTapCount, setSamsungTapCount] = useState(0);
+  const [lawnGameOpen, setLawnGameOpen] = useState(false);
+  const [lawnActive, setLawnActive] = useState(false);
+  const [lawnTimeLeft, setLawnTimeLeft] = useState(60);
+  const [lawnGrid, setLawnGrid] = useState([]);
+  const [charliePos, setCharliePos] = useState({ x: 3, y: 2 });
+  const [lawnStatusMsg, setLawnStatusMsg] = useState('MOW, PATCH & YANK!');
+  const [goldenGnomeFound, setGoldenGnomeFound] = useState(false);
+  const [pizzaBoostTimer, setPizzaBoostTimer] = useState(0);
+
+  const LAWN_COLS = 8;
+  const LAWN_ROWS = 6;
+
+  const generateLawnGrid = () => {
+    const tiles = [];
+    for (let y = 0; y < LAWN_ROWS; y++) {
+      for (let x = 0; x < LAWN_COLS; x++) {
+        // Hidden shiny metallic tile in the back corner (7, 5)
+        if (x === LAWN_COLS - 1 && y === LAWN_ROWS - 1) {
+          tiles.push('shiny');
+        } else if (x === 1 && y === 1) {
+          tiles.push('gnome');
+        } else if ((x + y * 3) % 7 === 0) {
+          tiles.push('brown');
+        } else if ((x * 2 + y) % 6 === 0) {
+          tiles.push('weed');
+        } else if (x === 3 && y === 2) {
+          tiles.push('mowed');
+        } else {
+          tiles.push('tall');
+        }
+      }
+    }
+    return tiles;
+  };
+
+  const lawnRating = useMemo(() => {
+    if (!lawnGrid.length) return 0;
+    const cleanCount = lawnGrid.filter((t) => t === 'mowed' || t === 'gnome' || t === 'pizza').length;
+    return Math.round((cleanCount / lawnGrid.length) * 100);
+  }, [lawnGrid]);
+
+  const handleSamsungLogoTap = () => {
+    const next = samsungTapCount + 1;
+    setSamsungTapCount(next);
+    if (next >= 5) {
+      setSamsungTapCount(0);
+      setLawnGameOpen(true);
+      setLawnActive(false);
+      setLawnTimeLeft(60);
+      setGoldenGnomeFound(false);
+      setPizzaBoostTimer(0);
+      setLawnGrid(generateLawnGrid());
+      setCharliePos({ x: 3, y: 2 });
+      setLawnStatusMsg('FIX IT BEFORE DUSK!');
+      soundEngine.playChime(440, 880, 0.22);
+      triggerEasterToast("SECRET UNLOCKED: CHARLIE'S LAWN!");
+    } else if (next >= 3) {
+      soundEngine.playChime(380 + next * 70, 560 + next * 70, 0.08);
+      triggerEasterToast(`${5 - next} more taps...`);
+    }
+  };
+
+  const startLawnGame = () => {
+    setLawnGrid(generateLawnGrid());
+    setCharliePos({ x: 3, y: 2 });
+    setLawnTimeLeft(60);
+    setGoldenGnomeFound(false);
+    setPizzaBoostTimer(0);
+    setLawnActive(true);
+    setLawnStatusMsg('GO! GO! GO!');
+    soundEngine.playEngineRev();
+  };
+
+  const moveCharlie = (dx, dy) => {
+    if (!lawnActive) return;
+    setCharliePos((prev) => {
+      const nx = Math.max(0, Math.min(LAWN_COLS - 1, prev.x + dx));
+      const ny = Math.max(0, Math.min(LAWN_ROWS - 1, prev.y + dy));
+      const idx = ny * LAWN_COLS + nx;
+      setLawnGrid((g) => {
+        const copy = [...g];
+        const tile = copy[idx];
+        if (tile === 'tall') {
+          copy[idx] = 'mowed';
+          soundEngine.playTone(150, 'sawtooth', 0.05, 0.03);
+        } else if (tile === 'brown') {
+          copy[idx] = 'mowed';
+          setLawnStatusMsg('PATCHED!');
+          soundEngine.playChime(440, 660, 0.07);
+        } else if (tile === 'weed') {
+          copy[idx] = 'mowed';
+          setLawnStatusMsg('WEED YANKED!');
+          soundEngine.playChime(320, 520, 0.08);
+        } else if (tile === 'gnome') {
+          setLawnStatusMsg('OUCH! GNOME HIT! -3s');
+          setLawnTimeLeft((t) => Math.max(0, t - 3));
+          soundEngine.playTone(110, 'square', 0.16, 0.08, 60);
+        } else if (tile === 'pizza') {
+          copy[idx] = 'mowed';
+          setPizzaBoostTimer(6);
+          setLawnStatusMsg('WASIF PIZZA BOOST!');
+          soundEngine.playNitroBoost();
+        } else if (tile === 'shiny') {
+          copy[idx] = 'mowed';
+          setGoldenGnomeFound(true);
+          setLawnStatusMsg('SECRET: GOLDEN GNOME!');
+          soundEngine.playChime(523.25, 1046.5, 0.3);
+        }
+        return copy;
+      });
+      return { x: nx, y: ny };
+    });
+  };
+
+  useEffect(() => {
+    if (!lawnActive) return;
+    const timer = setInterval(() => {
+      setLawnTimeLeft((t) => {
+        if (t <= 1) {
+          setLawnActive(false);
+          soundEngine.playChime(280, 140, 0.28);
+          return 0;
+        }
+        // Wasif & Pizza Cameo halfway through
+        if (t === 35) {
+          setLawnGrid((g) => {
+            const copy = [...g];
+            if (copy[10] !== 'gnome') copy[10] = 'pizza';
+            return copy;
+          });
+          setLawnStatusMsg('WASIF DROPPED A PIZZA!');
+          soundEngine.playPayphoneRing();
+        }
+        return t - 1;
+      });
+      setPizzaBoostTimer((b) => Math.max(0, b - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lawnActive]);
+
+  useEffect(() => {
+    if (!lawnActive || !lawnGameOpen) return;
+    const onKeyDown = (e) => {
+      if (['ArrowUp', 'w', 'W'].includes(e.key)) {
+        e.preventDefault();
+        moveCharlie(0, -1);
+      } else if (['ArrowDown', 's', 'S'].includes(e.key)) {
+        e.preventDefault();
+        moveCharlie(0, 1);
+      } else if (['ArrowLeft', 'a', 'A'].includes(e.key)) {
+        e.preventDefault();
+        moveCharlie(-1, 0);
+      } else if (['ArrowRight', 'd', 'D'].includes(e.key)) {
+        e.preventDefault();
+        moveCharlie(1, 0);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lawnActive, lawnGameOpen]);
+
+  useEffect(() => {
+    if (lawnActive && lawnRating >= 100) {
+      setLawnActive(false);
+      soundEngine.playChime(523.25, 1046.5, 0.35);
+      setLawnStatusMsg(goldenGnomeFound ? 'TRUE ENDING: GOLDEN GNOME!' : 'HOA APPROVED! 100%!');
+    }
+  }, [lawnActive, lawnRating, goldenGnomeFound]);
 
   const handleHeaderLogoTap = () => {
     const next = wasifTapCount + 1;
@@ -1567,7 +1745,7 @@ export default function App() {
         )}
 
         <header className="relative z-20 flex items-center justify-between max-w-lg mx-auto w-full pt-1">
-          <BrandLogosBar regionCode={region.code} />
+          <BrandLogosBar regionCode={region.code} onSamsungTap={handleSamsungLogoTap} />
 
           <div className="flex items-center gap-1.5">
             <button
@@ -1663,6 +1841,177 @@ export default function App() {
           <Eye className="w-3 h-3 text-[#00f0ff]" />
           <span>TAP ORION&apos;S BELT IN THE SKY, CHOPPER, SPEEDBOAT OR BILLBOARD</span>
         </footer>
+
+        {/* SECRET MINI-GAME MODAL: CHARLIE'S LAWN */}
+        {lawnGameOpen && (
+          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-[#132215] border-2 border-[#4ade80] rounded-3xl overflow-hidden shadow-[0_0_40px_rgba(74,222,128,0.4)]">
+              <div className="flex items-center justify-between px-4 py-3 bg-[#0c180e] border-b border-emerald-500/30">
+                <div>
+                  <h3 className="font-vice text-2xl text-[#4ade80] leading-none tracking-wider">
+                    CHARLIE&apos;S LAWN
+                  </h3>
+                  <p className="text-[10px] text-emerald-200/80 font-semibold">
+                    {goldenGnomeFound ? '★ GOLDEN GNOME FOUND!' : 'FIX IT BEFORE DUSK!'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setLawnActive(false);
+                    setLawnGameOpen(false);
+                  }}
+                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                  aria-label="Close Charlie's Lawn"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between px-4 py-2 bg-[#162b19] text-xs font-extrabold border-b border-emerald-500/20">
+                <span className="text-[#ffcc00]">TIME: {lawnTimeLeft}s</span>
+                <span className="text-[#4ade80] truncate px-2">{lawnStatusMsg}</span>
+                <span className="text-[#00f0ff]">{lawnRating}%</span>
+              </div>
+
+              <div className="p-3 bg-[#0f1c11]">
+                {lawnActive ? (
+                  <div className="space-y-3">
+                    <div
+                      className="grid gap-0.5 border-2 border-emerald-900 rounded-lg overflow-hidden bg-emerald-950"
+                      style={{ gridTemplateColumns: `repeat(${LAWN_COLS}, minmax(0, 1fr))` }}
+                    >
+                      {lawnGrid.map((tile, idx) => {
+                        const x = idx % LAWN_COLS;
+                        const y = Math.floor(idx / LAWN_COLS);
+                        const isCharlie = charliePos.x === x && charliePos.y === y;
+                        const stripe = y % 2 === 0 ? 'bg-[#22c55e]' : 'bg-[#16a34a]';
+                        const tileClass =
+                          tile === 'tall'
+                            ? 'bg-[#14532d]'
+                            : tile === 'brown'
+                            ? 'bg-[#78350f]'
+                            : tile === 'weed'
+                            ? 'bg-[#166534]'
+                            : tile === 'shiny'
+                            ? 'bg-[#eab308]/40 animate-pulse'
+                            : stripe;
+
+                        return (
+                          <div
+                            key={idx}
+                            className={`aspect-square flex items-center justify-center text-base sm:text-lg ${tileClass}`}
+                          >
+                            {isCharlie ? (
+                              <img
+                                src="/charlie-mower.png"
+                                alt="Charlie"
+                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                className={`w-full h-full object-contain p-0.5 ${pizzaBoostTimer > 0 ? 'animate-bounce' : ''}`}
+                              />
+                            ) : tile === 'weed' ? (
+                              <img
+                                src="/lawn-weed.png"
+                                alt="Weed"
+                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                className="w-full h-full object-contain p-0.5"
+                              />
+                            ) : tile === 'gnome' ? (
+                              <img
+                                src="/lawn-gnome.png"
+                                alt="Gnome"
+                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                className="w-full h-full object-contain p-0.5"
+                              />
+                            ) : tile === 'pizza' ? (
+                              <img
+                                src="/pizza-slice.png"
+                                alt="Pizza"
+                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                className="w-full h-full object-contain p-0.5 animate-pulse"
+                              />
+                            ) : tile === 'shiny' ? (
+                              '✨'
+                            ) : tile === 'tall' ? (
+                              <span className="text-[10px] opacity-60">🌿</span>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Mobile On-Screen D-Pad */}
+                    <div className="flex flex-col items-center gap-1 pt-1">
+                      <button
+                        onClick={() => moveCharlie(0, -1)}
+                        className="w-12 h-9 rounded-lg bg-emerald-800/80 border border-emerald-400/50 text-white font-bold active:scale-95 cursor-pointer"
+                      >
+                        ▲
+                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => moveCharlie(-1, 0)}
+                          className="w-12 h-9 rounded-lg bg-emerald-800/80 border border-emerald-400/50 text-white font-bold active:scale-95 cursor-pointer"
+                        >
+                          ◀
+                        </button>
+                        <button
+                          onClick={() => moveCharlie(0, 1)}
+                          className="w-12 h-9 rounded-lg bg-emerald-800/80 border border-emerald-400/50 text-white font-bold active:scale-95 cursor-pointer"
+                        >
+                          ▼
+                        </button>
+                        <button
+                          onClick={() => moveCharlie(1, 0)}
+                          className="w-12 h-9 rounded-lg bg-emerald-800/80 border border-emerald-400/50 text-white font-bold active:scale-95 cursor-pointer"
+                        >
+                          ▶
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="py-6 text-center space-y-2.5">
+                    <div className="flex items-center justify-center">
+                      {goldenGnomeFound ? (
+                        <img
+                          src="/golden-gnome.png"
+                          alt="Golden Gnome"
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          className="w-36 h-36 object-contain drop-shadow-[0_0_24px_rgba(255,204,0,0.85)] animate-bounce"
+                        />
+                      ) : (
+                        <img
+                          src="/charlie-mower-front.png"
+                          alt="Charlie's Lawn"
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          className="w-40 h-40 sm:w-44 sm:h-44 object-contain drop-shadow-[0_8px_20px_rgba(74,222,128,0.45)]"
+                        />
+                      )}
+                    </div>
+                    <div className="font-vice text-3xl text-[#4ade80]">
+                      {lawnRating >= 100
+                        ? goldenGnomeFound
+                          ? 'TRUE ENDING: GOLDEN GNOME!'
+                          : 'SUBURBAN LEGEND — 100%!'
+                        : lawnTimeLeft === 0
+                        ? `DUSK FELL! ${lawnRating}% MOWED`
+                        : "CHARLIE'S LAWN"}
+                    </div>
+                    <p className="text-xs text-emerald-100/85 max-w-xs mx-auto">
+                      Use Arrow Keys / WASD or the on-screen D-pad to mow tall grass, patch brown spots, yank weeds, avoid the gnome, and check the shiny corner!
+                    </p>
+                    <button
+                      onClick={startLawnGame}
+                      className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#4ade80] to-[#ffcc00] text-[#0c180e] font-vice text-xl tracking-wider cursor-pointer"
+                    >
+                      {lawnTimeLeft === 0 || lawnRating >= 100 ? 'PLAY AGAIN' : 'START MOWING'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
