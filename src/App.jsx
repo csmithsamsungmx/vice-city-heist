@@ -251,7 +251,7 @@ const REGION_CONFIGS = {
     code: 'WA',
     label: 'Western Australia',
     fleet: WA_FLEET,
-    vaultMaxHp: 60000,
+    vaultMaxHp: 24000,
     poolTotal: 1400,
     fyfSplit: [
       { rank: 1, fyf: 450 },
@@ -265,7 +265,7 @@ const REGION_CONFIGS = {
     code: 'SA',
     label: 'South Australia',
     fleet: SA_FLEET,
-    vaultMaxHp: 32500,
+    vaultMaxHp: 13000,
     poolTotal: 700,
     fyfSplit: [
       { rank: 1, fyf: 250 },
@@ -279,7 +279,7 @@ const REGION_CONFIGS = {
     code: 'NT',
     label: 'Northern Territory',
     fleet: NT_FLEET,
-    vaultMaxHp: 6000,
+    vaultMaxHp: 2400,
     poolTotal: 300,
     fyfSplit: [
       { rank: 1, fyf: 200 },
