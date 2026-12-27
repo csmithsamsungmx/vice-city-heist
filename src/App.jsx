@@ -1,386 +1,957 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  Car,
-  Trophy,
-  ShieldAlert,
-  Lock,
-  Unlock,
-  Phone,
-  PhoneCall,
-  Volume2,
-  VolumeX,
-  Zap,
-  Star,
-  Flame,
-  RefreshCw,
-  LogOut,
-  KeyRound,
-  CheckCircle2,
-  Sparkles,
-  Crown,
-  Sliders,
-  Database,
-  Play,
-  X,
-  Crosshair,
-  Radio,
-  Eye,
-  Search
-} from 'lucide-react';
 
 // ============================================================================
-// 1. SYNTHWAVE WEB AUDIO ENGINE (SELF-CONTAINED)
+// 0. INLINE SVG ICONS (ZERO EXTERNAL ICON DEPENDENCY)
 // ============================================================================
-const soundEngine = {
-  muted: false,
-  ctx: null,
-  radioTimer: null,
-  radioStep: 0,
-  getCtx() {
-    if (!this.ctx && typeof window !== 'undefined') {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
-  },
-  setMuted(m) {
-    this.muted = m;
-    if (m) this.stopRadio();
-  },
-  stopRadio() {
-    if (this.radioTimer) {
-      clearInterval(this.radioTimer);
-      this.radioTimer = null;
-    }
-    this.radioStep = 0;
-  },
-  playTone(freq, type = 'triangle', duration = 0.14, gainPeak = 0.06, slideTo = null) {
-    if (this.muted) return;
-    const ctx = this.getCtx();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    if (slideTo) {
-      osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + duration);
-    }
-    gain.gain.setValueAtTime(gainPeak, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + duration);
-  },
-  startRadio(station) {
-    this.stopRadio();
-    if (this.muted || !station || station === 'OFF') return;
-    const ctx = this.getCtx();
-    if (!ctx) return;
+const SvgIcon = ({ className = 'w-4 h-4', children, viewBox = '0 0 24 24' }) => (
+  <svg
+    viewBox={viewBox}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
 
-    // Step tempos & patterns per station
-    const bpm = station === 'LEONIDA HEAT' ? 128 : station === 'FLASH FM 98.5' ? 116 : 92;
-    const stepMs = (60 / bpm / 2) * 1000; // 8th-note groove
+const Car = (p) => (
+  <SvgIcon {...p}>
+    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />
+    <circle cx="7" cy="17" r="2" />
+    <path d="M9 17h6" />
+    <circle cx="17" cy="17" r="2" />
+  </SvgIcon>
+);
+const Trophy = (p) => (
+  <SvgIcon {...p}>
+    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+    <path d="M4 22h16" />
+    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+  </SvgIcon>
+);
+const ShieldAlert = (p) => (
+  <SvgIcon {...p}>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    <path d="M12 8v4" />
+    <path d="M12 16h.01" />
+  </SvgIcon>
+);
+const Lock = (p) => (
+  <SvgIcon {...p}>
+    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </SvgIcon>
+);
+const Unlock = (p) => (
+  <SvgIcon {...p}>
+    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+    <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+  </SvgIcon>
+);
+const Phone = (p) => (
+  <SvgIcon {...p}>
+    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+  </SvgIcon>
+);
+const PhoneCall = (p) => <Phone {...p} />;
+const Volume2 = (p) => (
+  <SvgIcon {...p}>
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+  </SvgIcon>
+);
+const VolumeX = (p) => (
+  <SvgIcon {...p}>
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+    <line x1="23" y1="9" x2="17" y2="15" />
+    <line x1="17" y1="9" x2="23" y2="15" />
+  </SvgIcon>
+);
+const Zap = (p) => (
+  <SvgIcon {...p}>
+    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+  </SvgIcon>
+);
+const Star = (p) => (
+  <SvgIcon {...p}>
+    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+  </SvgIcon>
+);
+const Flame = (p) => (
+  <SvgIcon {...p}>
+    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+  </SvgIcon>
+);
+const RefreshCw = (p) => (
+  <SvgIcon {...p}>
+    <path d="M21 2v6h-6" />
+    <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+    <path d="M3 22v-6h6" />
+    <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+  </SvgIcon>
+);
+const LogOut = (p) => (
+  <SvgIcon {...p}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </SvgIcon>
+);
+const KeyRound = (p) => (
+  <SvgIcon {...p}>
+    <circle cx="7.5" cy="15.5" r="5.5" />
+    <path d="m21 2-9.6 9.6" />
+    <path d="m15.5 7.5 3 3L22 7l-3-3" />
+  </SvgIcon>
+);
+const CheckCircle2 = (p) => (
+  <SvgIcon {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m9 12 2 2 4-4" />
+  </SvgIcon>
+);
+const Crown = (p) => (
+  <SvgIcon {...p}>
+    <path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
+  </SvgIcon>
+);
+const Sliders = (p) => (
+  <SvgIcon {...p}>
+    <line x1="4" y1="21" x2="4" y2="14" />
+    <line x1="4" y1="10" x2="4" y2="3" />
+    <line x1="12" y1="21" x2="12" y2="12" />
+    <line x1="12" y1="8" x2="12" y2="3" />
+    <line x1="20" y1="21" x2="20" y2="16" />
+    <line x1="20" y1="12" x2="20" y2="3" />
+    <line x1="1" y1="14" x2="7" y2="14" />
+    <line x1="9" y1="8" x2="15" y2="8" />
+    <line x1="17" y1="16" x2="23" y2="16" />
+  </SvgIcon>
+);
+const Database = (p) => (
+  <SvgIcon {...p}>
+    <ellipse cx="12" cy="5" rx="9" ry="3" />
+    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+  </SvgIcon>
+);
+const Play = (p) => (
+  <SvgIcon {...p}>
+    <polygon points="5 3 19 12 5 21 5 3" />
+  </SvgIcon>
+);
+const X = (p) => (
+  <SvgIcon {...p}>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </SvgIcon>
+);
+const Crosshair = (p) => (
+  <SvgIcon {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="22" y1="12" x2="18" y2="12" />
+    <line x1="6" y1="12" x2="2" y2="12" />
+    <line x1="12" y1="6" x2="12" y2="2" />
+    <line x1="12" y1="22" x2="12" y2="18" />
+  </SvgIcon>
+);
+const Radio = (p) => (
+  <SvgIcon {...p}>
+    <circle cx="12" cy="12" r="2" />
+    <path d="M16.24 7.76a6 6 0 0 1 0 8.49" />
+    <path d="M7.76 16.24a6 6 0 0 1 0-8.49" />
+  </SvgIcon>
+);
+const Eye = (p) => (
+  <SvgIcon {...p}>
+    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+    <circle cx="12" cy="12" r="3" />
+  </SvgIcon>
+);
+const Search = (p) => (
+  <SvgIcon {...p}>
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </SvgIcon>
+);
 
-    this.radioTimer = setInterval(() => {
-      if (this.muted) {
-        this.stopRadio();
-        return;
-      }
-      const s = this.radioStep % 16;
+// ============================================================================
+// 1. REGION CONFIG, FLEETS & HELPERS
+// ============================================================================
+const UNIT_ASP = 1500;
+const REGISTER_CSV_URL =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vPlaceholder/pub?gid=0&single=true&output=csv';
+const SALES_CSV_URL =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vPlaceholder/pub?gid=230027&single=true&output=csv';
 
-      if (station === 'FLASH FM 98.5') {
-        // 80s Vice City synthwave bass + neon arpeggio
-        const bass = [110, 110, 110, 110, 87.31, 87.31, 87.31, 87.31, 98, 98, 98, 98, 110, 110, 130.81, 123.47];
-        const arp = [440, 523.25, 659.25, 523.25, 349.23, 440, 523.25, 440, 392, 493.88, 587.33, 493.88, 440, 523.25, 659.25, 783.99];
-        this.playTone(bass[s], 'sawtooth', 0.14, 0.045);
-        this.playTone(arp[s], 'triangle', 0.12, 0.032);
-        if (s % 4 === 0) this.playTone(125, 'sine', 0.14, 0.09, 42);
-      } else if (station === 'LEONIDA HEAT') {
-        // GTA 6 / Miami trap-inspired 808 + sharp hats
-        const sub = [55, 0, 55, 0, 65.41, 0, 0, 55, 49, 0, 49, 0, 58.27, 0, 55, 0];
-        const melody = [440, 0, 0, 523.25, 0, 392, 0, 0, 440, 0, 587.33, 0, 523.25, 0, 392, 0];
-        if (sub[s] > 0) this.playTone(sub[s], 'sine', 0.24, 0.11, 36);
-        if (melody[s] > 0) this.playTone(melody[s], 'square', 0.11, 0.02);
-        if (s % 2 === 1) this.playTone(1800 + (s % 3) * 400, 'triangle', 0.035, 0.014);
-        if (s % 4 === 0) this.playTone(140, 'sine', 0.12, 0.08, 40);
-      } else if (station === 'VICE WAVE 103') {
-        // Chill sunset outrun pads
-        const pad = [220, 0, 261.63, 0, 329.63, 0, 293.66, 0, 196, 0, 246.94, 0, 293.66, 0, 261.63, 0];
-        if (pad[s] > 0) this.playTone(pad[s], 'sine', 0.36, 0.045);
-        if (s % 4 === 0) this.playTone(110, 'triangle', 0.45, 0.055);
-      }
-
-      this.radioStep += 1;
-    }, stepMs);
-  },
-  playChime(freqStart = 523.25, freqEnd = 783.99, duration = 0.14) {
-    if (this.muted) return;
-    const ctx = this.getCtx();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freqStart, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(freqEnd, ctx.currentTime + duration);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + duration);
-  },
-  playEngineRev() {
-    if (this.muted) return;
-    const ctx = this.getCtx();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(75, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.25);
-    osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.45);
-    gain.gain.setValueAtTime(0.07, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.48);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.5);
-  },
-  playNitroBoost() {
-    this.playChime(280, 960, 0.22);
-  },
-  playArmCharge() {
-    if (this.muted) return;
-    [0, 0.28, 0.56].forEach((offset, idx) => {
-      setTimeout(() => this.playChime(880 + idx * 140, 880 + idx * 140, 0.08), offset * 1000);
-    });
-  },
-  playVaultExplosion(isCrit = false) {
-    if (this.muted) return;
-    this.playChime(isCrit ? 180 : 120, 40, isCrit ? 0.45 : 0.3);
-  },
-  playPayphoneRing() {
-    if (this.muted) return;
-    this.playChime(440, 480, 0.12);
-    setTimeout(() => this.playChime(440, 480, 0.12), 180);
-  }
+const getInitialRegionCode = () => {
+  if (typeof window === 'undefined') return 'WA';
+  const stateParam = new URLSearchParams(window.location.search).get('state')?.toUpperCase();
+  return stateParam === 'SA' || stateParam === 'NT' ? stateParam : 'WA';
 };
 
-// ============================================================================
-// 2. CAMPAIGN DATA: REGION-LOCKED FLEETS (WA, SA, NT) & UNIT TARGETS
-// ============================================================================
-const SHEET_ID = '1uih-mqj_7EzXvQDDh4zlMX-clOdwAw_zZPGFJQVtMc4';
-const REGISTER_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Fleet Register')}`;
-const SALES_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=230027`;
-
-// ASP reference used to display unit targets cleanly from existing targets until sheet syncs exact units
-const UNIT_ASP = 1800;
+const getWeekKey = () => {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const week = Math.ceil(((now - start) / 86400000 + start.getDay() + 1) / 7);
+  return `${now.getFullYear()}-W${week}`;
+};
 
 const WA_FLEET = [
-  { id: 'WA-01', state: 'WA', name: 'Perth City', car: 'Lamborghini Aventador SVJ', img: '/wa-01.png', carStyle: 'wedge', passcode: '1981', cutInTarget: 120000, fullTarget: 180000, currentSales: 221400 },
-  { id: 'WA-02', state: 'WA', name: 'Carousel', car: 'McLaren 720S', img: '/wa-02.png', carStyle: 'ferrari', passcode: '1982', cutInTarget: 115000, fullTarget: 175000, currentSales: 189000 },
-  { id: 'WA-03', state: 'WA', name: 'Karrinyup', car: 'Lamborghini Huracán EVO', img: '/wa-03.png', carStyle: 'ferrari', passcode: '1983', cutInTarget: 110000, fullTarget: 165000, currentSales: 171600 },
-  { id: 'WA-04', state: 'WA', name: 'Joondalup', car: 'Audi R8 V10 Performance', img: '/wa-04.png', carStyle: 'lotus', passcode: '1984', cutInTarget: 105000, fullTarget: 160000, currentSales: 147200 },
-  { id: 'WA-05', state: 'WA', name: 'Booragoon (Garden City)', car: 'Lamborghini Revuelto', img: '/wa-05.png', carStyle: 'lotus', passcode: '1985', cutInTarget: 105000, fullTarget: 155000, currentSales: 158100 },
-  { id: 'WA-06', state: 'WA', name: 'Midland', car: 'Ferrari F8 Tributo', img: '/wa-06.png', carStyle: 'wedge', passcode: '1986', cutInTarget: 95000, fullTarget: 145000, currentSales: 181250 },
-  { id: 'WA-07', state: 'WA', name: 'Morley Galleria', car: 'Lamborghini Huracán Tecnica', img: '/wa-07.png', carStyle: 'wedge', passcode: '1987', cutInTarget: 95000, fullTarget: 140000, currentSales: 112000 },
-  { id: 'WA-08', state: 'WA', name: 'Innaloo', car: 'Porsche 911 GT3 RS', img: '/wa-08.png', carStyle: 'wedge', passcode: '1988', cutInTarget: 90000, fullTarget: 135000, currentSales: 137700 },
-  { id: 'WA-09', state: 'WA', name: 'Cockburn Gateway', car: 'Lamborghini Aventador LP 700-4', img: '/wa-09.png', carStyle: 'lotus', passcode: '1989', cutInTarget: 90000, fullTarget: 135000, currentSales: 105300 },
-  { id: 'WA-10', state: 'WA', name: 'Mandurah', car: 'McLaren 750S', img: '/wa-10.png', carStyle: 'lotus', passcode: '1990', cutInTarget: 85000, fullTarget: 130000, currentSales: 98800 },
-  { id: 'WA-11', state: 'WA', name: 'Rockingham', car: 'McLaren P1', img: '/wa-11.png', carStyle: 'wedge', passcode: '1991', cutInTarget: 85000, fullTarget: 130000, currentSales: 132600 },
-  { id: 'WA-12', state: 'WA', name: 'Whitford City', car: 'Porsche 911 GT3', img: '/wa-12.png', carStyle: 'lotus', passcode: '1992', cutInTarget: 80000, fullTarget: 125000, currentSales: 93750 },
-  { id: 'WA-13', state: 'WA', name: 'Belmont Forum', car: 'McLaren 765LT', img: '/wa-13.png', carStyle: 'wedge', passcode: '1993', cutInTarget: 75000, fullTarget: 115000, currentSales: 92000 },
-  { id: 'WA-14', state: 'WA', name: 'Cannington', car: 'Lamborghini Huracán STO', img: '/wa-14.png', carStyle: 'ferrari', passcode: '1994', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
-  { id: 'WA-15', state: 'WA', name: 'Osborne Park', car: 'Ferrari 296 GTB', img: '/wa-15.png', carStyle: 'wedge', passcode: '1995', cutInTarget: 75000, fullTarget: 110000, currentSales: 82500 },
-  { id: 'WA-16', state: 'WA', name: 'Myaree', car: 'Lamborghini Huracán Performante', img: '/wa-16.png', carStyle: 'stratos', passcode: '1996', cutInTarget: 70000, fullTarget: 105000, currentSales: 71400 },
-  { id: 'WA-17', state: 'WA', name: 'Claremont Quarter', car: 'Ferrari SF90 Stradale', img: '/wa-17.png', carStyle: 'lotus', passcode: '1997', cutInTarget: 70000, fullTarget: 105000, currentSales: 128100 },
-  { id: 'WA-18', state: 'WA', name: 'Armadale', car: 'Lamborghini Aventador SV', img: '/wa-18.png', carStyle: 'porsche', passcode: '1998', cutInTarget: 65000, fullTarget: 100000, currentSales: 56000 },
-  { id: 'WA-19', state: 'WA', name: 'Fremantle', car: 'Lamborghini Aventador S', img: '/wa-19.png', carStyle: 'wedge', passcode: '1999', cutInTarget: 65000, fullTarget: 100000, currentSales: 79000 },
-  { id: 'WA-20', state: 'WA', name: 'Baldivis', car: 'Aston Martin Vantage', img: '/wa-20.png', carStyle: 'wedge', passcode: '2001', cutInTarget: 60000, fullTarget: 95000, currentSales: 96900 },
-  { id: 'WA-21', state: 'WA', name: 'Ellenbrook', car: 'Lamborghini Huracán Super Trofeo', img: '/wa-21.png', carStyle: 'ferrari', passcode: '2002', cutInTarget: 60000, fullTarget: 95000, currentSales: 58900 },
-  { id: 'WA-22', state: 'WA', name: 'Bunbury', car: 'McLaren Artura', img: '/wa-22.png', carStyle: 'lotus', passcode: '2003', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
-  { id: 'WA-23', state: 'WA', name: 'Albany', car: 'Lamborghini Huracán GT3 EVO2', img: '/wa-23.png', carStyle: 'wedge', passcode: '2004', cutInTarget: 50000, fullTarget: 80000, currentSales: 44000 },
-  { id: 'WA-24', state: 'WA', name: 'Geraldton', car: 'Bugatti Chiron Pur Sport', img: '/wa-24.png', carStyle: 'lotus', passcode: '2005', cutInTarget: 50000, fullTarget: 80000, currentSales: 64800 }
+  { id: 'WA-01', name: 'Perth City', car: 'Lamborghini Aventador SVJ', img: '/wa-01.png', passcode: '1001', cutInTarget: 15000, fullTarget: 22500, currentSales: 18500 },
+  { id: 'WA-02', name: 'Carousel', car: 'McLaren 720S', img: '/wa-02.png', passcode: '1002', cutInTarget: 15000, fullTarget: 22500, currentSales: 16200 },
+  { id: 'WA-03', name: 'Karrinyup', car: 'Lamborghini Huracán EVO', img: '/wa-03.png', passcode: '1003', cutInTarget: 15000, fullTarget: 22500, currentSales: 20400 },
+  { id: 'WA-04', name: 'Joondalup', car: 'Audi R8 V10 Performance', img: '/wa-04.png', passcode: '1004', cutInTarget: 13500, fullTarget: 21000, currentSales: 15000 },
+  { id: 'WA-05', name: 'Booragoon', car: 'Lamborghini Revuelto', img: '/wa-05.png', passcode: '1005', cutInTarget: 13500, fullTarget: 21000, currentSales: 17100 },
+  { id: 'WA-06', name: 'Midland', car: 'Ferrari F8 Tributo', img: '/wa-06.png', passcode: '1006', cutInTarget: 12000, fullTarget: 18000, currentSales: 12800 },
+  { id: 'WA-07', name: 'Morley Galleria', car: 'Lamborghini Huracán Tecnica', img: '/wa-07.png', passcode: '1007', cutInTarget: 12000, fullTarget: 18000, currentSales: 14100 },
+  { id: 'WA-08', name: 'Innaloo', car: 'Porsche 911 GT3 RS', img: '/wa-08.png', passcode: '1008', cutInTarget: 12000, fullTarget: 18000, currentSales: 16500 },
+  { id: 'WA-09', name: 'Cockburn Gateway', car: 'Lamborghini Aventador LP 700-4', img: '/wa-09.png', passcode: '1009', cutInTarget: 12000, fullTarget: 18000, currentSales: 11200 },
+  { id: 'WA-10', name: 'Mandurah', car: 'McLaren 750S', img: '/wa-10.png', passcode: '1010', cutInTarget: 10500, fullTarget: 16500, currentSales: 13900 },
+  { id: 'WA-11', name: 'Rockingham', car: 'McLaren P1', img: '/wa-11.png', passcode: '1011', cutInTarget: 10500, fullTarget: 16500, currentSales: 9800 },
+  { id: 'WA-12', name: 'Whitford City', car: 'Porsche 911 GT3', img: '/wa-12.png', passcode: '1012', cutInTarget: 10500, fullTarget: 16500, currentSales: 15000 },
+  { id: 'WA-13', name: 'Belmont Forum', car: 'McLaren 765LT', img: '/wa-13.png', passcode: '1013', cutInTarget: 10500, fullTarget: 16500, currentSales: 12100 },
+  { id: 'WA-14', name: 'Cannington', car: 'Lamborghini Huracán STO', img: '/wa-14.png', passcode: '1014', cutInTarget: 10500, fullTarget: 16500, currentSales: 14800 },
+  { id: 'WA-15', name: 'Osborne Park', car: 'Ferrari 296 GTB', img: '/wa-15.png', passcode: '1015', cutInTarget: 10500, fullTarget: 16500, currentSales: 13200 },
+  { id: 'WA-16', name: 'Myaree', car: 'Lamborghini Huracán Performante', img: '/wa-16.png', passcode: '1016', cutInTarget: 9000, fullTarget: 15000, currentSales: 11000 },
+  { id: 'WA-17', name: 'Claremont Quarter', car: 'Ferrari SF90 Stradale', img: '/wa-17.png', passcode: '1017', cutInTarget: 9000, fullTarget: 15000, currentSales: 18300 },
+  { id: 'WA-18', name: 'Armadale', car: 'Lamborghini Aventador SV', img: '/wa-18.png', passcode: '1018', cutInTarget: 9000, fullTarget: 15000, currentSales: 8400 },
+  { id: 'WA-19', name: 'Fremantle', car: 'Lamborghini Aventador S', img: '/wa-19.png', passcode: '1019', cutInTarget: 9000, fullTarget: 15000, currentSales: 11850 },
+  { id: 'WA-20', name: 'Baldivis', car: 'Aston Martin Vantage', img: '/wa-20.png', passcode: '1020', cutInTarget: 9000, fullTarget: 15000, currentSales: 15300 },
+  { id: 'WA-21', name: 'Ellenbrook', car: 'Lamborghini Huracán Super Trofeo', img: '/wa-21.png', passcode: '1021', cutInTarget: 9000, fullTarget: 15000, currentSales: 10200 },
+  { id: 'WA-22', name: 'Bunbury', car: 'McLaren Artura', img: '/wa-22.png', passcode: '1022', cutInTarget: 9000, fullTarget: 15000, currentSales: 13500 },
+  { id: 'WA-23', name: 'Albany', car: 'Lamborghini Huracán GT3 EVO2', img: '/wa-23.png', passcode: '1023', cutInTarget: 9000, fullTarget: 15000, currentSales: 9600 },
+  { id: 'WA-24', name: 'Geraldton', car: 'Bugatti Chiron Pur Sport', img: '/wa-24.png', passcode: '1024', cutInTarget: 9000, fullTarget: 15000, currentSales: 10900 }
 ];
 
-const SA_FLEET = [
-  { id: 'SA-01', state: 'SA', name: 'Rundle Mall (Adelaide City)', car: 'Lamborghini Aventador SVJ', img: '/wa-01.png', carStyle: 'wedge', passcode: '2101', cutInTarget: 120000, fullTarget: 180000, currentSales: 194400 },
-  { id: 'SA-02', state: 'SA', name: 'Marion', car: 'McLaren 720S', img: '/wa-02.png', carStyle: 'ferrari', passcode: '2102', cutInTarget: 115000, fullTarget: 175000, currentSales: 182000 },
-  { id: 'SA-03', state: 'SA', name: 'Tea Tree Plaza', car: 'Lamborghini Huracán EVO', img: '/wa-03.png', carStyle: 'ferrari', passcode: '2103', cutInTarget: 105000, fullTarget: 160000, currentSales: 152000 },
-  { id: 'SA-04', state: 'SA', name: 'West Lakes', car: 'Audi R8 V10 Performance', img: '/wa-04.png', carStyle: 'lotus', passcode: '2104', cutInTarget: 95000, fullTarget: 145000, currentSales: 147900 },
-  { id: 'SA-05', state: 'SA', name: 'Elizabeth', car: 'Lamborghini Revuelto', img: '/wa-05.png', carStyle: 'lotus', passcode: '2105', cutInTarget: 90000, fullTarget: 135000, currentSales: 118800 },
-  { id: 'SA-06', state: 'SA', name: 'Colonnades (Noarlunga)', car: 'Ferrari F8 Tributo', img: '/wa-06.png', carStyle: 'wedge', passcode: '2106', cutInTarget: 85000, fullTarget: 130000, currentSales: 135200 },
-  { id: 'SA-07', state: 'SA', name: 'Munno Para', car: 'Lamborghini Huracán Tecnica', img: '/wa-07.png', carStyle: 'wedge', passcode: '2107', cutInTarget: 80000, fullTarget: 120000, currentSales: 96000 },
-  { id: 'SA-08', state: 'SA', name: 'Gepps Cross', car: 'Porsche 911 GT3 RS', img: '/wa-08.png', carStyle: 'wedge', passcode: '2108', cutInTarget: 75000, fullTarget: 115000, currentSales: 116150 },
-  { id: 'SA-09', state: 'SA', name: 'Mile End', car: 'Lamborghini Aventador LP 700-4', img: '/wa-09.png', carStyle: 'lotus', passcode: '2109', cutInTarget: 75000, fullTarget: 110000, currentSales: 88000 },
-  { id: 'SA-10', state: 'SA', name: 'Melrose Park', car: 'McLaren 750S', img: '/wa-10.png', carStyle: 'lotus', passcode: '2110', cutInTarget: 70000, fullTarget: 105000, currentSales: 81900 },
-  { id: 'SA-11', state: 'SA', name: 'Modbury', car: 'McLaren P1', img: '/wa-11.png', carStyle: 'wedge', passcode: '2111', cutInTarget: 65000, fullTarget: 100000, currentSales: 102000 },
-  { id: 'SA-12', state: 'SA', name: 'Mount Barker', car: 'Porsche 911 GT3', img: '/wa-12.png', carStyle: 'lotus', passcode: '2112', cutInTarget: 55000, fullTarget: 85000, currentSales: 66300 },
-  { id: 'SA-13', state: 'SA', name: 'Mount Gambier', car: 'McLaren 765LT', img: '/wa-13.png', carStyle: 'wedge', passcode: '2113', cutInTarget: 50000, fullTarget: 80000, currentSales: 60800 }
-];
+const SA_FLEET = WA_FLEET.slice(0, 13).map((s, i) => ({
+  ...s,
+  id: `SA-${String(i + 1).padStart(2, '0')}`,
+  name: `SA Store ${i + 1}`,
+  passcode: String(2001 + i)
+}));
 
-const NT_FLEET = [
-  { id: 'NT-01', state: 'NT', name: 'Casuarina (Darwin)', car: 'Lamborghini Aventador SVJ', img: '/wa-01.png', carStyle: 'wedge', passcode: '2201', cutInTarget: 95000, fullTarget: 145000, currentSales: 150800 },
-  { id: 'NT-02', state: 'NT', name: 'Palmerston', car: 'McLaren 720S', img: '/wa-02.png', carStyle: 'ferrari', passcode: '2202', cutInTarget: 75000, fullTarget: 115000, currentSales: 96600 }
-];
+const NT_FLEET = WA_FLEET.slice(0, 2).map((s, i) => ({
+  ...s,
+  id: `NT-${String(i + 1).padStart(2, '0')}`,
+  name: i === 0 ? 'Darwin City' : 'Casuarina',
+  passcode: String(3001 + i)
+}));
 
 const REGION_CONFIGS = {
   WA: {
     code: 'WA',
     label: 'Western Australia',
-    shortLabel: 'WA',
     fleet: WA_FLEET,
     vaultMaxHp: 60000,
     poolTotal: 1400,
     fyfSplit: [
-      { rank: 1, label: '1ST PLACE', fyf: 450 },
-      { rank: 2, label: '2ND PLACE', fyf: 350 },
-      { rank: 3, label: '3RD PLACE', fyf: 250 },
-      { rank: 4, label: '4TH PLACE', fyf: 200 },
-      { rank: 5, label: '5TH PLACE', fyf: 150 }
+      { rank: 1, fyf: 450 },
+      { rank: 2, fyf: 350 },
+      { rank: 3, fyf: 250 },
+      { rank: 4, fyf: 200 },
+      { rank: 5, fyf: 150 }
     ]
   },
   SA: {
     code: 'SA',
     label: 'South Australia',
-    shortLabel: 'SA',
     fleet: SA_FLEET,
     vaultMaxHp: 32500,
     poolTotal: 700,
     fyfSplit: [
-      { rank: 1, label: '1ST PLACE', fyf: 250 },
-      { rank: 2, label: '2ND PLACE', fyf: 175 },
-      { rank: 3, label: '3RD PLACE', fyf: 125 },
-      { rank: 4, label: '4TH PLACE', fyf: 90 },
-      { rank: 5, label: '5TH PLACE', fyf: 60 }
+      { rank: 1, fyf: 250 },
+      { rank: 2, fyf: 175 },
+      { rank: 3, fyf: 125 },
+      { rank: 4, fyf: 90 },
+      { rank: 5, fyf: 60 }
     ]
   },
   NT: {
     code: 'NT',
     label: 'Northern Territory',
-    shortLabel: 'NT',
     fleet: NT_FLEET,
     vaultMaxHp: 6000,
     poolTotal: 300,
     fyfSplit: [
-      { rank: 1, label: '1ST PLACE', fyf: 200 },
-      { rank: 2, label: '2ND PLACE', fyf: 100 }
+      { rank: 1, fyf: 200 },
+      { rank: 2, fyf: 100 }
     ]
   }
 };
 
-function getInitialRegionCode() {
-  if (typeof window === 'undefined') return 'WA';
-  const params = new URLSearchParams(window.location.search);
-  const paramState = (params.get('state') || 'WA').toUpperCase();
-  return REGION_CONFIGS[paramState] ? paramState : 'WA';
-}
-
-function buildVaultLocks(vaultMaxHp) {
-  const step1 = Math.round((vaultMaxHp * 2) / 3);
-  const step2 = Math.round(vaultMaxHp / 3);
-  return [
-    {
-      id: 1,
-      name: 'LOCK 01: OUTER PERIMETER GATE',
-      thresholdMin: step1,
-      briefcasePrize: 'BRIEFCASE #1: $250 SAMSUNG MERCH DROP'
-    },
-    {
-      id: 2,
-      name: 'LOCK 02: BIOMETRIC LASER GRID',
-      thresholdMin: step2,
-      briefcasePrize: 'BRIEFCASE #2: TM COFFEE & DONUTS RUN'
-    },
-    {
-      id: 3,
-      name: 'LOCK 03: STAR ISLAND MAIN VAULT',
-      thresholdMin: 0,
-      briefcasePrize: 'BRIEFCASE #3: TM FLOOR TAKEOVER (2HR DEMO COVER + COFFEES)'
-    }
-  ];
-}
+const buildVaultLocks = (maxHp) => [
+  {
+    id: 1,
+    name: 'LOCK 01: OUTER PERIMETER GATE',
+    thresholdMin: Math.round(maxHp * (2 / 3)),
+    briefcasePrize: 'BRIEFCASE #1: $250 SAMSUNG MERCH DROP'
+  },
+  {
+    id: 2,
+    name: 'LOCK 02: BIOMETRIC RETINA SEAL',
+    thresholdMin: Math.round(maxHp * (1 / 3)),
+    briefcasePrize: 'BRIEFCASE #2: TM COFFEE & DONUTS RUN'
+  },
+  {
+    id: 3,
+    name: 'LOCK 03: TITANIUM CORE DOOR',
+    thresholdMin: 0,
+    briefcasePrize: 'BRIEFCASE #3: TM FLOOR TAKEOVER (2HR DEMO COVER + COFFEES)'
+  }
+];
 
 const buildPayphoneHits = (region) => ({
   1: {
-    week: 1,
     codename: 'OPERATION: HOTLINE MIAMI',
     caller: 'UNKNOWN VOICE // OCEAN DRIVE PAYPHONE',
-    target: `First ${region.code === 'NT' ? 'crew' : '5 ' + region.code + ' crews'} to hit their Cut-In unit target earn +2 Bonus Nitro Charges for the Star Island Vault.`,
+    target: `First 5 ${region.code} crews to hit their Cut-In unit target earn +2 Bonus Nitro Charges for the Star Island Vault.`,
     reward: '+2 NITRO CHARGES + $25K REP'
   },
   2: {
-    week: 2,
-    codename: 'OPERATION: TURBO SUNSET',
-    caller: 'THE FIXER // STAR ISLAND PIER',
-    target: 'Attach Galaxy Buds or Watch with 3+ Next-Gen S-Series units this week to double your crew Wanted Star progress.',
-    reward: '2X WANTED MULTIPLIER + +1 NITRO'
+    codename: 'MID-MONTH BLITZ',
+    caller: 'THE FIXER // STAR ISLAND',
+    target: 'Check in once this week to keep your streak alive and earn bonus firepower.',
+    reward: '+3 FREE NITRO CHARGES'
   },
   3: {
-    week: 3,
-    codename: 'OPERATION: GOLD CHROME RUSH',
-    caller: 'VICE SYNDICATE // DOWNTOWN BOOTH',
-    target: `Highest unit % lift from Friday to Sunday across ${region.code} unlocks Gold Chrome trim & +2 Bonus Nitro Charges.`,
-    reward: '+2 NITRO CHARGES + GOLD CHROME'
+    codename: 'DOUBLE-HEAT WEEKEND',
+    caller: 'THE FIXER // OCEAN BEACH',
+    target: 'All Vault Charges planted Sat–Sun 10am–4pm roll 25% Critical Hit odds (200 DMG).',
+    reward: '25% CRIT ODDS ON VAULT'
   },
   4: {
-    week: 4,
-    codename: 'OPERATION: FINAL GETAWAY',
-    caller: 'BOSS // STAR ISLAND VAULT ROOF',
-    target: `All hands on deck before June 27: hit your Cut-In minimum to qualify for the $${region.poolTotal.toLocaleString()} FYF Reward Pool and crack the final vault lock!`,
-    reward: `$${region.poolTotal.toLocaleString()} FILL YOUR FRIDGE POOL`
+    codename: 'FINAL BREACH PUSH',
+    caller: 'UNKNOWN VOICE // LEONIDA BAY',
+    target: 'Final stretch for the FYF Reward Pool — push past 120% Gold to lock in top rank.',
+    reward: 'GOLD STATUS + FYF POOL'
   }
 });
 
+const LAWN_COLS = 8;
+const LAWN_ROWS = 6;
+const generateLawnGrid = () =>
+  Array.from({ length: LAWN_COLS * LAWN_ROWS }, (_, i) => {
+    if (i === 0) return 'shiny';
+    if (i === 19) return 'gnome';
+    if (i % 7 === 0) return 'weed';
+    if (i % 9 === 0) return 'brown';
+    return 'tall';
+  });
+
 // ============================================================================
-// 3. CUSTOM VISUAL COMPONENTS (BRAND LOGOS, FULL-SKY BACKDROP & SUPERCARS)
+// 2. SHARED SOUND ENGINE & PERSISTENT LEONIDA HEAT RADIO PLAYER
 // ============================================================================
-const BrandLogosBar = ({ regionCode = 'WA', onSamsungTap }) => {
-  const [samsungErr, setSamsungErr] = useState(false);
-  const [jbErr, setJbErr] = useState(false);
+const SFX_CHANNEL_BY_PREFIX = {
+  ui: 'ui',
+  nav: 'nav',
+  access: 'access',
+  garage: 'garage',
+  vault: 'vault',
+  locks: 'locks',
+  phone: 'phone',
+  fixer: 'voice',
+  milestones: 'milestone',
+  rewards: 'rewards',
+  secrets: 'secrets'
+};
+
+const readSavedMutePreference = () => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem('vch_sound_muted') === '1';
+  } catch (err) {
+    return false;
+  }
+};
+
+const saveMutePreference = (isMuted) => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem('vch_sound_muted', isMuted ? '1' : '0');
+  } catch (err) {
+    // ignore storage errors
+  }
+};
+
+const DEFAULT_LEONIDA_PLAYLIST = [
+  { title: 'Ocean Drive Sunset', src: '/radio/ocean-drive-sunset.mp3', nextAtSeconds: 141 },
+  { title: 'Causeway Heat', src: '/radio/causeway-heat.mp3', nextAtSeconds: 130 },
+  { title: 'Star Island After Dark', src: '/radio/star-island-after-dark.mp3', nextAtSeconds: 149 }
+];
+
+const radioPlayer = {
+  tracks: DEFAULT_LEONIDA_PLAYLIST,
+  loadedPlaylist: false,
+  index: 0,
+  audio: null,
+  preloadAudio: null,
+  preloadedIndex: -1,
+  advancing: false,
+  baseVolume: 0.24,
+  duckTimer: null,
+  fadeTimer: null,
+  listeners: new Set(),
+  _emit() {
+    const current = this.tracks[this.index] || null;
+    this.listeners.forEach((cb) =>
+      cb({
+        index: this.index,
+        track: current,
+        isPlaying: Boolean(this.audio && !this.audio.paused)
+      })
+    );
+  },
+  subscribe(cb) {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  },
+  async ensurePlaylist() {
+    if (this.loadedPlaylist || typeof window === 'undefined') return;
+    this.loadedPlaylist = true;
+    try {
+      const res = await fetch('/radio/playlist.json');
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : data?.tracks;
+      if (Array.isArray(list) && list.length > 0) {
+        this.tracks = list;
+        this._emit();
+      }
+    } catch (err) {
+      // Keep default playlist fallback
+    }
+  },
+  _ensureAudio() {
+    if (this.audio || typeof window === 'undefined') return this.audio;
+    const audio = new Audio();
+    audio.preload = 'none';
+    audio.volume = this.baseVolume;
+    audio.addEventListener('timeupdate', () => {
+      const current = this.tracks[this.index];
+      if (!current || !Number.isFinite(audio.currentTime)) return;
+      const nextAt = Number(current.nextAtSeconds);
+      if (Number.isFinite(nextAt) && nextAt > 0) {
+        if (audio.currentTime >= nextAt - 12) {
+          this._preloadNext();
+        }
+        if (audio.currentTime >= nextAt && !this.advancing) {
+          this.nextTrack();
+        }
+      } else if (Number.isFinite(audio.duration) && audio.duration - audio.currentTime <= 12) {
+        this._preloadNext();
+      }
+    });
+    audio.addEventListener('ended', () => {
+      if (!this.advancing) this.nextTrack();
+    });
+    audio.addEventListener('error', () => {
+      this._emit();
+    });
+    this.audio = audio;
+    return audio;
+  },
+  _preloadNext() {
+    const nextIdx = (this.index + 1) % this.tracks.length;
+    if (this.preloadedIndex === nextIdx || !this.tracks[nextIdx]) return;
+    this.preloadedIndex = nextIdx;
+    try {
+      this.preloadAudio = new Audio(this.tracks[nextIdx].src);
+      this.preloadAudio.preload = 'auto';
+    } catch (err) {
+      // ignore preload failures
+    }
+  },
+  _fadeVolume(target) {
+    if (!this.audio) return;
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    const step = (target - this.audio.volume) / 8;
+    let count = 0;
+    this.fadeTimer = setInterval(() => {
+      if (!this.audio) {
+        clearInterval(this.fadeTimer);
+        return;
+      }
+      count += 1;
+      if (count >= 8) {
+        this.audio.volume = Math.max(0, Math.min(1, target));
+        clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+      } else {
+        this.audio.volume = Math.max(0, Math.min(1, this.audio.volume + step));
+      }
+    }, 35);
+  },
+  duckFor(durationMs = 2000) {
+    if (!this.audio || this.audio.paused) return;
+    this._fadeVolume(this.baseVolume * 0.32);
+    if (this.duckTimer) clearTimeout(this.duckTimer);
+    this.duckTimer = setTimeout(() => {
+      this.duckTimer = null;
+      if (this.audio && !this.audio.paused) this._fadeVolume(this.baseVolume);
+    }, durationMs);
+  },
+  async play() {
+    if (soundEngine.muted || !soundEngine.enabled || typeof window === 'undefined') return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    await this.ensurePlaylist();
+    const audio = this._ensureAudio();
+    if (!audio) return;
+    const track = this.tracks[this.index];
+    if (!track) return;
+    if (!audio.src || !audio.src.endsWith(track.src)) {
+      audio.src = track.src;
+      audio.load();
+    }
+    audio.volume = this.baseVolume;
+    this.advancing = false;
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    this._emit();
+  },
+  pause() {
+    if (this.duckTimer) {
+      clearTimeout(this.duckTimer);
+      this.duckTimer = null;
+    }
+    if (this.fadeTimer) {
+      clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+    if (this.audio) {
+      try {
+        this.audio.pause();
+      } catch (err) {
+        // ignore
+      }
+    }
+    this._emit();
+  },
+  nextTrack() {
+    if (this.advancing || !this.tracks.length) return;
+    this.advancing = true;
+    this.index = (this.index + 1) % this.tracks.length;
+    const next = this.tracks[this.index];
+    const audio = this._ensureAudio();
+    if (audio && next) {
+      audio.src = next.src;
+      audio.currentTime = 0;
+      audio.load();
+      if (
+        !soundEngine.muted &&
+        soundEngine.enabled &&
+        !(typeof document !== 'undefined' && document.hidden)
+      ) {
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    }
+    setTimeout(() => {
+      this.advancing = false;
+    }, 300);
+    this._emit();
+  }
+};
+
+const soundEngine = {
+  muted: true,
+  enabled: false,
+  voicesEnabled: true,
+  volume: 0.65,
+  base: '/sfx',
+  activeByChannel: {},
+  timersByChannel: {},
+  _getChannel(key) {
+    const prefix = String(key).split('/')[0];
+    return SFX_CHANNEL_BY_PREFIX[prefix] || 'ui';
+  },
+  _getSavedMute() {
+    return readSavedMutePreference();
+  },
+  setMuted(m) {
+    this.muted = Boolean(m);
+    this.enabled = !this.muted;
+    saveMutePreference(this.muted);
+    if (this.muted) {
+      this.stopAll();
+    }
+  },
+  setEnabled(isOn) {
+    this.setMuted(!isOn);
+  },
+  setVoices(isOn) {
+    this.voicesEnabled = Boolean(isOn);
+    if (!this.voicesEnabled) this.stop('voice');
+  },
+  stop(channel) {
+    if (this.timersByChannel[channel]) {
+      clearTimeout(this.timersByChannel[channel]);
+      delete this.timersByChannel[channel];
+    }
+    const audio = this.activeByChannel[channel];
+    if (audio) {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (err) {
+        // ignore
+      }
+      delete this.activeByChannel[channel];
+    }
+  },
+  stopAll() {
+    Object.keys(this.timersByChannel).forEach((ch) => {
+      clearTimeout(this.timersByChannel[ch]);
+      delete this.timersByChannel[ch];
+    });
+    Object.keys(this.activeByChannel).forEach((ch) => {
+      this.stop(ch);
+    });
+    this.stopRadio();
+  },
+  play(key, options = {}) {
+    const level = options.level !== undefined ? options.level : 1;
+    const delay = options.delay !== undefined ? options.delay : 0;
+    if (this.muted || !this.enabled || typeof window === 'undefined') return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const channel = this._getChannel(key);
+    if (channel === 'voice' && !this.voicesEnabled) return;
+
+    this.stop(channel);
+
+    const startPlayback = () => {
+      if (this.muted || !this.enabled) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      let audio = null;
+      try {
+        audio = new Audio(`${this.base}/${key}.mp3`);
+        audio.volume = Math.max(0, Math.min(1, this.volume * level));
+      } catch (err) {
+        return;
+      }
+      this.activeByChannel[channel] = audio;
+      const cleanup = () => {
+        if (this.activeByChannel[channel] === audio) {
+          delete this.activeByChannel[channel];
+        }
+      };
+      audio.addEventListener('ended', cleanup, { once: true });
+      audio.addEventListener('error', cleanup, { once: true });
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(cleanup);
+      }
+      if (
+        channel === 'voice' ||
+        channel === 'phone' ||
+        channel === 'milestone' ||
+        channel === 'rewards'
+      ) {
+        radioPlayer.duckFor(channel === 'voice' ? 2600 : 2000);
+      }
+    };
+
+    if (delay > 0) {
+      this.timersByChannel[channel] = setTimeout(() => {
+        delete this.timersByChannel[channel];
+        startPlayback();
+      }, delay);
+    } else {
+      startPlayback();
+    }
+  },
+  playTone(freq, type = 'sine', duration = 0.1, vol = 0.05, endFreq = null) {
+    if (this.muted || !this.enabled || typeof window === 'undefined') return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch (err) {
+      // ignore audio context restrictions
+    }
+  },
+  playChime(f1 = 523, f2 = 784, dur = 0.12) {
+    this.playTone(f1, 'triangle', dur, 0.05, f2);
+  },
+  startRadio() {
+    if (this.muted || !this.enabled) return;
+    radioPlayer.play();
+  },
+  stopRadio() {
+    radioPlayer.pause();
+  },
+  dispose() {
+    this.stopAll();
+    radioPlayer.pause();
+  }
+};
+
+// ============================================================================
+// 3. MOTION MANIFEST & SELF-CONTAINED ViceMotion COMPONENT
+// ============================================================================
+const CLIP_TIMES = {
+  'garage/wa-01': { duration: 1440, loop: false },
+  'garage/wa-02': { duration: 1440, loop: false },
+  'garage/wa-03': { duration: 1440, loop: false },
+  'garage/wa-04': { duration: 1440, loop: false },
+  'garage/wa-05': { duration: 1440, loop: false },
+  'garage/wa-06': { duration: 1440, loop: false },
+  'garage/wa-07': { duration: 1440, loop: false },
+  'garage/wa-08': { duration: 1440, loop: false },
+  'garage/wa-09': { duration: 1440, loop: false },
+  'garage/wa-10': { duration: 1440, loop: false },
+  'garage/wa-11': { duration: 1440, loop: false },
+  'garage/wa-12': { duration: 1440, loop: false },
+  'garage/wa-13': { duration: 1440, loop: false },
+  'garage/wa-14': { duration: 1440, loop: false },
+  'garage/wa-15': { duration: 1440, loop: false },
+  'garage/wa-16': { duration: 1440, loop: false },
+  'garage/wa-17': { duration: 1440, loop: false },
+  'garage/wa-18': { duration: 1440, loop: false },
+  'garage/wa-19': { duration: 1440, loop: false },
+  'garage/wa-20': { duration: 1440, loop: false },
+  'garage/wa-21': { duration: 1440, loop: false },
+  'garage/wa-22': { duration: 1440, loop: false },
+  'garage/wa-23': { duration: 1440, loop: false },
+  'garage/wa-24': { duration: 1440, loop: false },
+  'garage/door-open': { duration: 920, loop: false },
+  'garage/neon-idle': { duration: 1800, loop: true },
+  'garage/gold-idle': { duration: 1800, loop: true },
+  'garage/rev': { duration: 920, loop: false },
+  'garage/gold/wa-01': { duration: 1800, loop: true },
+  'garage/gold/wa-02': { duration: 1800, loop: true },
+  'garage/gold/wa-03': { duration: 1800, loop: true },
+  'garage/gold/wa-04': { duration: 1800, loop: true },
+  'garage/gold/wa-05': { duration: 1800, loop: true },
+  'garage/gold/wa-06': { duration: 1800, loop: true },
+  'garage/gold/wa-07': { duration: 1800, loop: true },
+  'garage/gold/wa-08': { duration: 1800, loop: true },
+  'garage/gold/wa-09': { duration: 1800, loop: true },
+  'garage/gold/wa-10': { duration: 1800, loop: true },
+  'garage/gold/wa-11': { duration: 1800, loop: true },
+  'garage/gold/wa-12': { duration: 1800, loop: true },
+  'garage/gold/wa-13': { duration: 1800, loop: true },
+  'garage/gold/wa-14': { duration: 1800, loop: true },
+  'garage/gold/wa-15': { duration: 1800, loop: true },
+  'garage/gold/wa-16': { duration: 1800, loop: true },
+  'garage/gold/wa-17': { duration: 1800, loop: true },
+  'garage/gold/wa-18': { duration: 1800, loop: true },
+  'garage/gold/wa-19': { duration: 1800, loop: true },
+  'garage/gold/wa-20': { duration: 1800, loop: true },
+  'garage/gold/wa-21': { duration: 1800, loop: true },
+  'garage/gold/wa-22': { duration: 1800, loop: true },
+  'garage/gold/wa-23': { duration: 1800, loop: true },
+  'garage/gold/wa-24': { duration: 1800, loop: true },
+  'vault/vault-idle': { duration: 2200, loop: true },
+  'vault/vault-hit': { duration: 640, loop: false },
+  'vault/vault-critical': { duration: 880, loop: false },
+  'vault/vault-breach': { duration: 2000, loop: false },
+  'vault/vault-open': { duration: 2400, loop: true },
+  'vault/charge-armed': { duration: 1000, loop: false },
+  'locks/lock-armed': { duration: 1800, loop: true },
+  'locks/lock-targeting': { duration: 1800, loop: true },
+  'locks/lock-unlock': { duration: 1040, loop: false },
+  'locks/lock-open': { duration: 1800, loop: true },
+  'phone/payphone-ring': { duration: 2600, loop: true },
+  'phone/payphone-answer': { duration: 1280, loop: false },
+  'phone/fixer-call': { duration: 2100, loop: true },
+  'icons/fleet': { duration: 1800, loop: true },
+  'icons/turf-rank': { duration: 1800, loop: true },
+  'icons/vault': { duration: 1800, loop: true },
+  'icons/admin': { duration: 1800, loop: true },
+  'icons/phone': { duration: 1800, loop: true },
+  'icons/star': { duration: 1800, loop: true },
+  'icons/bolt': { duration: 1800, loop: true },
+  'icons/nitro': { duration: 1600, loop: true },
+  'icons/briefcase': { duration: 2200, loop: true },
+  'icons/briefcase-claimed': { duration: 1200, loop: true },
+  'milestones/cut-in': { duration: 1720, loop: false },
+  'milestones/target-100': { duration: 1840, loop: false },
+  'milestones/gold-120': { duration: 2080, loop: false },
+  'milestones/rank-up': { duration: 2200, loop: false },
+  'milestones/nitro-plus-3': { duration: 1800, loop: false },
+  'milestones/one-to-go': { duration: 1960, loop: false }
+};
+
+const ViceMotion = ({
+  clip,
+  playKey,
+  overlay = false,
+  fallback,
+  alt = '',
+  className = '',
+  style = {},
+  onDone
+}) => {
+  const meta = CLIP_TIMES[clip];
+  const [failed, setFailed] = useState(false);
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [clip, playKey]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mq.matches);
+    const onChange = (e) => setReduced(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!meta || meta.loop || !onDone) return;
+    const waitMs = reduced ? 0 : meta.duration;
+    const timer = setTimeout(() => onDone(), waitMs);
+    return () => clearTimeout(timer);
+  }, [clip, playKey, reduced]);
+
+  if (reduced || failed || !meta) {
+    if (overlay) return null;
+    if (fallback) {
+      return (
+        <img
+          src={fallback}
+          alt={alt}
+          className={className}
+          style={{ objectFit: 'contain', ...style }}
+        />
+      );
+    }
+    return null;
+  }
+
+  const src = playKey
+    ? `/motion/${clip}.webp?k=${encodeURIComponent(String(playKey))}`
+    : `/motion/${clip}.webp`;
 
   return (
-    <div className="flex items-center gap-2 bg-[#1a0b30]/90 border border-white/15 px-3 py-1.5 rounded-full backdrop-blur-md">
-      <button
-        type="button"
-        onClick={() => onSamsungTap && onSamsungTap()}
-        className="flex items-center cursor-pointer active:scale-95 transition-transform"
-        aria-label="Samsung"
-      >
-        {!samsungErr ? (
-          <img
-            src="/samsung-logo.png"
-            alt="Samsung"
-            onError={() => setSamsungErr(true)}
-            className="h-3.5 sm:h-4 w-auto object-contain"
-          />
-        ) : (
-          <span className="font-vice text-base sm:text-lg tracking-wider text-white">SAMSUNG</span>
-        )}
-      </button>
-      <span className="text-[#ff2a85] font-bold text-xs">×</span>
-      {!jbErr ? (
-        <img
-          src="/jbhifi-logo.png"
-          alt="JB Hi-Fi"
-          onError={() => setJbErr(true)}
-          className="h-4 sm:h-5 w-auto object-contain rounded-[2px]"
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className={className}
+      style={{
+        objectFit: 'contain',
+        ...(overlay
+          ? { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }
+          : {}),
+        ...style
+      }}
+    />
+  );
+};
+
+function extractCarMotionId(imgSrc) {
+  if (!imgSrc) return null;
+  const match = String(imgSrc).match(/\/(wa-\d{2})\.png$/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+const GarageCarMotion = ({ store, visitId, event, onClearEvent, onTapCar }) => {
+  const carId = extractCarMotionId(store?.img);
+  const [entryDone, setEntryDone] = useState(false);
+
+  useEffect(() => {
+    setEntryDone(false);
+  }, [visitId, carId]);
+
+  const goldOverlayClip = carId ? `garage/gold/${carId}` : 'garage/gold-idle';
+
+  return (
+    <div
+      onClick={onTapCar}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onTapCar && onTapCar();
+        }
+      }}
+      title="Tap car to rev engine"
+      className="relative w-full mx-auto cursor-pointer select-none"
+      style={{ aspectRatio: '600 / 250' }}
+    >
+      {carId ? (
+        <ViceMotion
+          clip={`garage/${carId}`}
+          playKey={visitId}
+          fallback={store.img}
+          alt={`Crew car ${store.car}`}
+          className="w-full h-full"
+          onDone={() => setEntryDone(true)}
         />
       ) : (
-        <span className="font-vice text-base sm:text-lg tracking-wider text-[#ffcc00]">
-          JB HI-FI {regionCode}
-        </span>
+        <>
+          <img src={store.img} alt={store.car} className="w-full h-full object-contain" />
+          <ViceMotion
+            overlay
+            clip="garage/door-open"
+            playKey={visitId}
+            onDone={() => setEntryDone(true)}
+          />
+        </>
       )}
-      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/35">
-        {regionCode}
-      </span>
+
+      {entryDone && (
+        <ViceMotion
+          overlay
+          clip={store.stretchReached ? goldOverlayClip : 'garage/neon-idle'}
+          playKey={`${store.id}-${store.stretchReached ? 'gold' : 'cyan'}`}
+        />
+      )}
+
+      {entryDone && event && (
+        <ViceMotion
+          overlay
+          clip={event.clip}
+          playKey={event.id}
+          onDone={() => onClearEvent && onClearEvent(event.id)}
+        />
+      )}
     </div>
   );
 };
+
+// ============================================================================
+// 4. SHARED UI COMPONENTS
+// ============================================================================
+const BrandLogosBar = ({ regionCode = 'WA', onSamsungTap }) => (
+  <div className="flex items-center gap-2">
+    <button
+      onClick={onSamsungTap}
+      className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-extrabold tracking-widest text-white hover:border-[#00f0ff] transition cursor-pointer"
+      title="Samsung"
+    >
+      SAMSUNG
+    </button>
+    <span className="text-[10px] font-bold text-[#ff85b8]">×</span>
+    <span className="px-2.5 py-1 rounded-full bg-[#ffcc00] text-[#120822] text-[10px] font-extrabold tracking-wider">
+      JB HI-FI {regionCode}
+    </span>
+  </div>
+);
 
 const HowToPlayStrip = () => (
   <div className="grid grid-cols-3 gap-1.5 text-center">
@@ -444,7 +1015,6 @@ const ViceCityBackdrop = ({
         className="absolute inset-0 w-full h-full object-cover object-center opacity-60 pointer-events-none"
       />
 
-      {/* Decorative Sunset Horizon Glow */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -542,7 +1112,6 @@ const ViceCityBackdrop = ({
         );
       })}
 
-      {/* 1. VCPD Helicopter hovering mid-air */}
       <button
         onClick={() => onChopperTap && onChopperTap()}
         aria-label="Police Chopper"
@@ -559,7 +1128,6 @@ const ViceCityBackdrop = ({
         />
       </button>
 
-      {/* 2. Speedboat gently bobbing on the bay water */}
       <button
         onClick={() => onSpeedboatTap && onSpeedboatTap()}
         aria-label="Ocean Drive Speedboat"
@@ -578,7 +1146,6 @@ const ViceCityBackdrop = ({
         />
       </button>
 
-      {/* 3. Galaxy Billboard along Ocean Drive */}
       <button
         onClick={() => onBillboardTap && onBillboardTap()}
         aria-label="Galaxy Rooftop Billboard"
@@ -595,32 +1162,6 @@ const ViceCityBackdrop = ({
         />
       </button>
 
-      <svg
-        className="absolute bottom-14 left-0 w-36 sm:w-56 h-60 opacity-40 text-[#080212] pointer-events-none"
-        viewBox="0 0 200 260"
-        fill="currentColor"
-      >
-        <path d="M32 260 C38 190, 48 130, 74 75 L84 79 C60 135, 52 192, 46 260 Z" />
-        <path d="M78 78 C52 55, 22 62, 5 82 C25 74, 48 73, 74 84 Z" />
-        <path d="M79 76 C65 42, 35 32, 12 40 C36 42, 58 53, 76 80 Z" />
-        <path d="M81 76 C88 38, 118 28, 144 38 C118 40, 96 52, 83 80 Z" />
-        <path d="M82 79 C112 58, 142 66, 162 88 C139 78, 114 76, 84 85 Z" />
-        <path d="M80 82 C98 96, 114 116, 120 138 C108 118, 94 100, 78 86 Z" />
-      </svg>
-
-      <svg
-        className="absolute bottom-14 right-0 w-36 sm:w-56 h-60 opacity-40 text-[#080212] scale-x-[-1] pointer-events-none"
-        viewBox="0 0 200 260"
-        fill="currentColor"
-      >
-        <path d="M32 260 C38 190, 48 130, 74 75 L84 79 C60 135, 52 192, 46 260 Z" />
-        <path d="M78 78 C52 55, 22 62, 5 82 C25 74, 48 73, 74 84 Z" />
-        <path d="M79 76 C65 42, 35 32, 12 40 C36 42, 58 53, 76 80 Z" />
-        <path d="M81 76 C88 38, 118 28, 144 38 C118 40, 96 52, 83 80 Z" />
-        <path d="M82 79 C112 58, 142 66, 162 88 C139 78, 114 76, 84 85 Z" />
-        <path d="M80 82 C98 96, 114 116, 120 138 C108 118, 94 100, 78 86 Z" />
-      </svg>
-
       <div
         className="absolute bottom-0 inset-x-0 h-40 opacity-30 pointer-events-none"
         style={{
@@ -632,14 +1173,7 @@ const ViceCityBackdrop = ({
   );
 };
 
-const SupercarVisual = ({
-  imgSrc,
-  flipX = false,
-  styleType = 'wedge',
-  cutInReached,
-  stretchReached,
-  size = 'card'
-}) => {
+const SupercarVisual = ({ imgSrc, flipX = false, cutInReached, stretchReached, size = 'card' }) => {
   const [imgFailed, setImgFailed] = useState(false);
 
   const glowColor = stretchReached
@@ -699,23 +1233,14 @@ const SupercarVisual = ({
         strokeWidth="2.2"
         strokeLinejoin="round"
       />
-      <path
-        d="M56 20 L96 20 L114 27 L46 27 Z"
-        fill={stretchReached ? '#ffcc00' : '#00f0ff'}
-        fillOpacity="0.28"
-        stroke={strokeColor}
-        strokeWidth="1.2"
-      />
       <circle cx="38" cy="40" r="9.5" fill="#0b0416" stroke={strokeColor} strokeWidth="2.3" />
-      <circle cx="38" cy="40" r="4" fill={strokeColor} />
       <circle cx="122" cy="40" r="9.5" fill="#0b0416" stroke={strokeColor} strokeWidth="2.3" />
-      <circle cx="122" cy="40" r="4" fill={strokeColor} />
     </svg>
   );
 };
 
 // ============================================================================
-// 4. CSV PARSER HELPER FOR GOOGLE SHEETS SYNC
+// 5. CSV PARSER HELPER FOR GOOGLE SHEETS SYNC
 // ============================================================================
 function parseCSV(text) {
   const rows = [];
@@ -761,15 +1286,8 @@ function parseNumeric(val, fallback = 0) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function getWeekKey() {
-  const now = new Date();
-  const onejan = new Date(now.getFullYear(), 0, 1);
-  const weekNum = Math.ceil(((now - onejan) / 86400000 + onejan.getDay() + 1) / 7);
-  return `${now.getFullYear()}-W${weekNum}`;
-}
-
 // ============================================================================
-// 5. MAIN APPLICATION COMPONENT
+// 6. MAIN APPLICATION COMPONENT
 // ============================================================================
 export default function App() {
   const [regionCode, setRegionCode] = useState(() => getInitialRegionCode());
@@ -787,7 +1305,7 @@ export default function App() {
     try {
       const raw = localStorage.getItem(`vice_city_hustle_${code.toLowerCase()}_v3`);
       return raw ? JSON.parse(raw) : null;
-    } catch {
+    } catch (err) {
       return null;
     }
   };
@@ -796,7 +1314,22 @@ export default function App() {
 
   const [enteredCity, setEnteredCity] = useState(saved?.enteredCity ?? false);
   const [activeTab, setActiveTab] = useState('fleet');
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => soundEngine._getSavedMute());
+
+  useEffect(() => {
+    soundEngine.setMuted(muted);
+  }, [muted]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.hidden) soundEngine.stopAll();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      soundEngine.dispose();
+    };
+  }, []);
 
   const [stores, setStores] = useState(saved?.stores ?? region.fleet);
   const [loggedStoreId, setLoggedStoreId] = useState(saved?.loggedStoreId ?? null);
@@ -810,16 +1343,15 @@ export default function App() {
   const [bonusCharges, setBonusCharges] = useState(saved?.bonusCharges ?? {});
   const [spentCharges, setSpentCharges] = useState(saved?.spentCharges ?? {});
   const [weeklyCheckIns, setWeeklyCheckIns] = useState(saved?.weeklyCheckIns ?? {});
-
   const [vaultHp, setVaultHp] = useState(saved?.vaultHp ?? region.vaultMaxHp);
-  const [plantedCharges, setPlantedCharges] = useState([]);
   const [lockBreakers, setLockBreakers] = useState(saved?.lockBreakers ?? {});
+  const [plantedCharges, setPlantedCharges] = useState([]);
   const [battleLog, setBattleLog] = useState(
     saved?.battleLog ?? [
       {
-        id: 'init-1',
-        storeName: region.fleet[0]?.name || 'Flagship Crew',
-        car: region.fleet[0]?.car || 'Infernus White V12',
+        id: 'init-wa',
+        storeName: region.fleet[0]?.name || 'Perth City',
+        car: region.fleet[0]?.car || 'Lamborghini Aventador SVJ',
         lockName: 'OUTER PERIMETER GATE',
         damage: 200,
         isCrit: true,
@@ -827,88 +1359,129 @@ export default function App() {
       }
     ]
   );
-
-  const [floatingHits, setFloatingHits] = useState([]);
   const [vaultShaking, setVaultShaking] = useState(false);
+  const [floatingHits, setFloatingHits] = useState([]);
+  const [intelIndex, setIntelIndex] = useState(0);
 
-  const [vaultClosedErr, setVaultClosedErr] = useState(false);
-  const [vaultOpenErr, setVaultOpenErr] = useState(false);
-  const [payphoneImgErr, setPayphoneImgErr] = useState(false);
-  const [c4ImgErr, setC4ImgErr] = useState(false);
-  const [briefcaseImgErr, setBriefcaseImgErr] = useState(false);
-  const [fixerImgErr, setFixerImgErr] = useState(false);
+  // Motion visual states
+  const [garageVisitId, setGarageVisitId] = useState(0);
+  const [garageEvent, setGarageEvent] = useState(null);
+  const [vaultMotionState, setVaultMotionState] = useState({ mode: 'idle', key: 'init' });
+  const [lockUnlockAnims, setLockUnlockAnims] = useState({});
+  const [payphoneAnswered, setPayphoneAnswered] = useState(false);
 
+  // Secret Mini-Game: Charlie's Lawn
+  const [lawnGrid, setLawnGrid] = useState(() => generateLawnGrid());
+  const [samsungTapCount, setSamsungTapCount] = useState(0);
+  const [lawnGameOpen, setLawnGameOpen] = useState(false);
+  const [lawnActive, setLawnActive] = useState(false);
+  const [lawnTimeLeft, setLawnTimeLeft] = useState(60);
+  const [goldenGnomeFound, setGoldenGnomeFound] = useState(false);
+  const [pizzaBoostTimer, setPizzaBoostTimer] = useState(0);
+  const [charliePos, setCharliePos] = useState({ x: 3, y: 2 });
+  const [lawnStatusMsg, setLawnStatusMsg] = useState('FIX IT BEFORE DUSK!');
+
+  // Secret Mini-Game: Feed Wasif Pizza
+  const [wasifTapCount, setWasifTapCount] = useState(0);
+  const [wasifGameOpen, setWasifGameOpen] = useState(false);
+  const [wasifActive, setWasifActive] = useState(false);
+  const [wasifTimeLeft, setWasifTimeLeft] = useState(15);
+  const [wasifScore, setWasifScore] = useState(0);
+  const [wasifHighScore, setWasifHighScore] = useState(() => {
+    try {
+      return Number(localStorage.getItem('wasif_pizza_highscore') || 0);
+    } catch (err) {
+      return 0;
+    }
+  });
+  const [wasifQuote, setWasifQuote] = useState('NO PIZZA!');
+  const [wasifPos, setWasifPos] = useState({ x: 50, y: 50 });
+  const [wasifHitFlash, setWasifHitFlash] = useState(false);
+  const [wasifMouthOpen, setWasifMouthOpen] = useState(false);
+
+  // Easter eggs & Radio
+  const [easterToast, setEasterToast] = useState('');
   const [orionStep, setOrionStep] = useState(0);
   const [orionUnlocked, setOrionUnlocked] = useState(false);
+  const [shootingStarKey, setShootingStarKey] = useState(0);
   const [chopperSirenActive, setChopperSirenActive] = useState(false);
   const [speedboatBoosted, setSpeedboatBoosted] = useState(false);
   const [nightVisionMode, setNightVisionMode] = useState(false);
   const [cheatTapCount, setCheatTapCount] = useState(0);
   const [cheatCashRain, setCheatCashRain] = useState(false);
-  const [radioStation, setRadioStation] = useState('LEONIDA HEAT');
-  const [easterToast, setEasterToast] = useState('');
-  const [shootingStarKey, setShootingStarKey] = useState(0);
-  const [intelIndex, setIntelIndex] = useState(0);
+  const [radioStation, setRadioStation] = useState('OFF');
+  const [radioTrackTitle, setRadioTrackTitle] = useState('Ocean Drive Sunset');
 
-  // Secret Easter Egg: Feed Wasif Pizza Mini-Game
-  const [wasifTapCount, setWasifTapCount] = useState(0);
-  const [wasifGameOpen, setWasifGameOpen] = useState(false);
-  const [wasifActive, setWasifActive] = useState(false);
-  const [wasifScore, setWasifScore] = useState(0);
-  const [wasifHighScore, setWasifHighScore] = useState(() => {
-    try {
-      return parseInt(localStorage.getItem('wasif_pizza_highscore') || '0', 10) || 0;
-    } catch {
-      return 0;
-    }
+  useEffect(() => {
+    const unsub = radioPlayer.subscribe((state) => {
+      if (state?.track?.title) setRadioTrackTitle(state.track.title);
+    });
+    return unsub;
+  }, []);
+
+  // Payphone Hits
+  const [activePayphoneWeek, setActivePayphoneWeek] = useState(saved?.activePayphoneWeek ?? 1);
+  const [payphoneHits, setPayphoneHits] = useState(
+    saved?.payphoneHits ?? buildPayphoneHits(region)
+  );
+  const [payphoneModalOpen, setPayphoneModalOpen] = useState(false);
+  const [payphoneUnread, setPayphoneUnread] = useState(true);
+
+  // Admin
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
+  const [adminPinInput, setAdminPinInput] = useState('');
+  const [adminPinError, setAdminPinError] = useState('');
+  const [syncStatus, setSyncStatus] = useState({
+    state: 'idle',
+    message: 'Ready to sync weekly sales from Google Sheets',
+    lastSynced: saved?.lastSynced ?? null,
+    rowsParsed: 0
   });
-  const [wasifTimeLeft, setWasifTimeLeft] = useState(15);
-  const [wasifPos, setWasifPos] = useState({ x: 50, y: 50 });
-  const [wasifQuote, setWasifQuote] = useState('NO PIZZA!');
-  const [wasifImgErr, setWasifImgErr] = useState(false);
-  const [wasifHitFlash, setWasifHitFlash] = useState(false);
-  const [wasifMouthOpen, setWasifMouthOpen] = useState(false);
+  const [adminGrantStoreId, setAdminGrantStoreId] = useState(region.fleet[0]?.id || 'WA-01');
+  const [adminToast, setAdminToast] = useState('');
 
-  // Secret Easter Egg #2: Charlie's Lawn Mini-Game (Tap Samsung Logo 5x)
-  const [samsungTapCount, setSamsungTapCount] = useState(0);
-  const [lawnGameOpen, setLawnGameOpen] = useState(false);
-  const [lawnActive, setLawnActive] = useState(false);
-  const [lawnTimeLeft, setLawnTimeLeft] = useState(60);
-  const [lawnGrid, setLawnGrid] = useState([]);
-  const [charliePos, setCharliePos] = useState({ x: 3, y: 2 });
-  const [lawnStatusMsg, setLawnStatusMsg] = useState('MOW, PATCH & YANK!');
-  const [goldenGnomeFound, setGoldenGnomeFound] = useState(false);
-  const [pizzaBoostTimer, setPizzaBoostTimer] = useState(0);
-
-  const LAWN_COLS = 8;
-  const LAWN_ROWS = 6;
-
-  const generateLawnGrid = () => {
-    const tiles = [];
-    for (let y = 0; y < LAWN_ROWS; y++) {
-      for (let x = 0; x < LAWN_COLS; x++) {
-        // Hidden shiny metallic tile in the back corner (7, 5)
-        if (x === LAWN_COLS - 1 && y === LAWN_ROWS - 1) {
-          tiles.push('shiny');
-        } else if (x === 1 && y === 1) {
-          tiles.push('gnome');
-        } else if ((x + y * 3) % 7 === 0) {
-          tiles.push('brown');
-        } else if ((x * 2 + y) % 6 === 0) {
-          tiles.push('weed');
-        } else if (x === 3 && y === 2) {
-          tiles.push('mowed');
-        } else {
-          tiles.push('tall');
-        }
-      }
-    }
-    return tiles;
+  const triggerEasterToast = (msg) => {
+    setEasterToast(msg);
+    setTimeout(() => setEasterToast(''), 3200);
   };
 
+  const triggerAdminToast = (msg) => {
+    setAdminToast(msg);
+    setTimeout(() => setAdminToast(''), 3200);
+  };
+
+  const queueGarageEvent = (clip) => {
+    setGarageEvent({ clip, id: `${clip}-${Date.now()}-${Math.random()}` });
+  };
+
+  const clearGarageEvent = (id) => {
+    setGarageEvent((curr) => (curr && curr.id === id ? null : curr));
+  };
+
+  const openGarageForStore = (storeId) => {
+    setGarageVisitId((v) => v + 1);
+    setGarageEvent(null);
+    setDetailStoreId(storeId);
+    soundEngine.play('garage/enter');
+    soundEngine.play('fixer/ride-ready', { delay: 420 });
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    soundEngine.setMuted(next);
+    if (!next) {
+      soundEngine.play('ui/sound-on');
+      if (radioStation !== 'OFF') soundEngine.startRadio();
+    }
+  };
+
+  // --- Charlie's Lawn ---
   const lawnRating = useMemo(() => {
     if (!lawnGrid.length) return 0;
-    const cleanCount = lawnGrid.filter((t) => t === 'mowed' || t === 'gnome' || t === 'pizza').length;
+    const cleanCount = lawnGrid.filter(
+      (t) => t === 'mowed' || t === 'gnome' || t === 'pizza'
+    ).length;
     return Math.round((cleanCount / lawnGrid.length) * 100);
   }, [lawnGrid]);
 
@@ -925,10 +1498,10 @@ export default function App() {
       setLawnGrid(generateLawnGrid());
       setCharliePos({ x: 3, y: 2 });
       setLawnStatusMsg('FIX IT BEFORE DUSK!');
-      soundEngine.playChime(440, 880, 0.22);
+      soundEngine.play('secrets/logo');
       triggerEasterToast("SECRET UNLOCKED: CHARLIE'S LAWN!");
     } else if (next >= 3) {
-      soundEngine.playChime(380 + next * 70, 560 + next * 70, 0.08);
+      soundEngine.play('ui/tap');
       triggerEasterToast(`${5 - next} more taps...`);
     }
   };
@@ -941,7 +1514,7 @@ export default function App() {
     setPizzaBoostTimer(0);
     setLawnActive(true);
     setLawnStatusMsg('GO! GO! GO!');
-    soundEngine.playEngineRev();
+    soundEngine.play('garage/rev');
   };
 
   const moveCharlie = (dx, dy) => {
@@ -972,12 +1545,12 @@ export default function App() {
           copy[idx] = 'mowed';
           setPizzaBoostTimer(6);
           setLawnStatusMsg('WASIF PIZZA BOOST!');
-          soundEngine.playNitroBoost();
+          soundEngine.play('rewards/nitro');
         } else if (tile === 'shiny') {
           copy[idx] = 'mowed';
           setGoldenGnomeFound(true);
           setLawnStatusMsg('SECRET: GOLDEN GNOME!');
-          soundEngine.playChime(523.25, 1046.5, 0.3);
+          soundEngine.play('rewards/winner');
         }
         return copy;
       });
@@ -994,7 +1567,6 @@ export default function App() {
           soundEngine.playChime(280, 140, 0.28);
           return 0;
         }
-        // Wasif & Pizza Cameo halfway through
         if (t === 35) {
           setLawnGrid((g) => {
             const copy = [...g];
@@ -1002,7 +1574,7 @@ export default function App() {
             return copy;
           });
           setLawnStatusMsg('WASIF DROPPED A PIZZA!');
-          soundEngine.playPayphoneRing();
+          soundEngine.play('phone/payphone-ring');
         }
         return t - 1;
       });
@@ -1035,11 +1607,12 @@ export default function App() {
   useEffect(() => {
     if (lawnActive && lawnRating >= 100) {
       setLawnActive(false);
-      soundEngine.playChime(523.25, 1046.5, 0.35);
+      soundEngine.play('rewards/winner');
       setLawnStatusMsg(goldenGnomeFound ? 'TRUE ENDING: GOLDEN GNOME!' : 'HOA APPROVED! 100%!');
     }
   }, [lawnActive, lawnRating, goldenGnomeFound]);
 
+  // --- Feed Wasif Pizza ---
   const handleHeaderLogoTap = () => {
     const next = wasifTapCount + 1;
     setWasifTapCount(next);
@@ -1050,10 +1623,10 @@ export default function App() {
       setWasifTimeLeft(15);
       setWasifScore(0);
       setWasifQuote('NO PIZZA!');
-      soundEngine.playChime(523.25, 1046.5, 0.25);
+      soundEngine.play('secrets/logo');
       triggerEasterToast('SECRET UNLOCKED: FEED WASIF PIZZA!');
     } else if (next >= 3) {
-      soundEngine.playChime(440 + next * 80, 660 + next * 80, 0.08);
+      soundEngine.play('ui/tap');
       triggerEasterToast(`${5 - next} more taps...`);
     }
   };
@@ -1064,7 +1637,7 @@ export default function App() {
     setWasifActive(true);
     setWasifQuote('BRO STOP!');
     setWasifPos({ x: 50, y: 50 });
-    soundEngine.playEngineRev();
+    soundEngine.play('garage/rev');
   };
 
   const handleFeedWasifTap = () => {
@@ -1083,7 +1656,7 @@ export default function App() {
         setWasifHighScore(ns);
         try {
           localStorage.setItem('wasif_pizza_highscore', String(ns));
-        } catch {
+        } catch (err) {
           // ignore
         }
       }
@@ -1133,38 +1706,17 @@ export default function App() {
     return () => clearInterval(chomper);
   }, [wasifActive]);
 
-  const [activePayphoneWeek, setActivePayphoneWeek] = useState(saved?.activePayphoneWeek ?? 1);
-  const [payphoneHits, setPayphoneHits] = useState(
-    saved?.payphoneHits ?? buildPayphoneHits(region)
-  );
-  const [payphoneModalOpen, setPayphoneModalOpen] = useState(false);
-  const [payphoneUnread, setPayphoneUnread] = useState(true);
-
-  const [adminUnlocked, setAdminUnlocked] = useState(false);
-  const [adminPinInput, setAdminPinInput] = useState('');
-  const [adminPinError, setAdminPinError] = useState('');
-  const [syncStatus, setSyncStatus] = useState({
-    state: 'idle',
-    message: 'Ready to sync weekly sales from Google Sheets',
-    lastSynced: saved?.lastSynced ?? null,
-    rowsParsed: 0
-  });
-  const [adminGrantStoreId, setAdminGrantStoreId] = useState(region.fleet[0]?.id || 'WA-01');
-  const [adminToast, setAdminToast] = useState('');
-
-  const triggerEasterToast = (msg) => {
-    setEasterToast(msg);
-    setTimeout(() => setEasterToast(''), 3200);
-  };
-
+  // --- Easter Eggs & Radio ---
   const handleOrionStarTap = (idx) => {
-    soundEngine.playChime(587 + idx * 110, 920 + idx * 110, 0.16);
+    const notes = ['secrets/alnitak', 'secrets/alnilam', 'secrets/mintaka'];
+    soundEngine.play(notes[idx] || 'secrets/alnitak');
     setShootingStarKey((k) => k + 1);
     if (idx === orionStep) {
       const next = orionStep + 1;
       setOrionStep(next);
       if (next >= 3) {
         setOrionUnlocked(true);
+        soundEngine.play('secrets/orion', { delay: 220 });
         triggerEasterToast("CONSTELLATION ALIGNED! ORION'S BELT UNLOCKED.");
       }
     } else {
@@ -1173,21 +1725,22 @@ export default function App() {
   };
 
   const handleChopperTap = () => {
-    soundEngine.playChime(660, 440, 0.18);
+    soundEngine.play('secrets/chopper');
     setChopperSirenActive((prev) => !prev);
     triggerEasterToast('VCPD 5-STAR PURSUIT SIREN TOGGLED!');
   };
 
   const handleSpeedboatTap = () => {
-    soundEngine.playNitroBoost();
+    soundEngine.play('secrets/speedboat');
     setSpeedboatBoosted(true);
     setTimeout(() => setSpeedboatBoosted(false), 1800);
     triggerEasterToast('OCEAN DRIVE HYDRO-BOOST ENGAGED!');
   };
 
   const handleBillboardTap = () => {
-    soundEngine.playChime(523.25, 1046.5, 0.15);
-    setNightVisionMode((prev) => !prev);
+    const next = !nightVisionMode;
+    soundEngine.play(next ? 'secrets/night-vision' : 'secrets/daylight');
+    setNightVisionMode(next);
     triggerEasterToast('GALAXY AI NIGHT-VISION SHADER TOGGLED!');
   };
 
@@ -1197,59 +1750,73 @@ export default function App() {
     if (next >= 5) {
       setCheatTapCount(0);
       setCheatCashRain(true);
-      soundEngine.playChime(784, 1568, 0.28);
+      soundEngine.play('secrets/cheat-code');
       triggerEasterToast('CHEAT ACTIVATED: FYF BONUS RAIN!');
       setTimeout(() => setCheatCashRain(false), 3200);
     }
   };
 
   const handleCycleRadio = () => {
-    const stations = ['LEONIDA HEAT', 'VICE WAVE 103', 'FLASH FM 98.5', 'OFF'];
+    const stations = ['LEONIDA HEAT', 'OFF'];
     const next = stations[(stations.indexOf(radioStation) + 1) % stations.length];
     setRadioStation(next);
+    soundEngine.play('ui/toggle');
     if (next === 'OFF') {
       soundEngine.stopRadio();
-      soundEngine.playChime(380, 220, 0.1);
       triggerEasterToast('RADIO OFF');
     } else {
-      soundEngine.startRadio(next);
-      triggerEasterToast(`NOW PLAYING: ${next}`);
+      if (muted) {
+        setMuted(false);
+        soundEngine.setMuted(false);
+      }
+      soundEngine.startRadio();
+      triggerEasterToast(`NOW PLAYING: ${radioTrackTitle}`);
     }
   };
 
+  const handleSkipRadioTrack = (e) => {
+    if (e) e.stopPropagation();
+    soundEngine.play('ui/tap');
+    radioPlayer.nextTrack();
+  };
+
+  // --- Auth & Navigation ---
   const handlePasscodeSubmit = (e) => {
     if (e) e.preventDefault();
     if (!loginModalStore) return;
     if (passcodeInput.trim() === loginModalStore.passcode) {
-      soundEngine.playEngineRev();
+      soundEngine.play('access/granted');
       setLoggedStoreId(loginModalStore.id);
-      setDetailStoreId(loginModalStore.id);
+      openGarageForStore(loginModalStore.id);
       setLoginModalStore(null);
       setLoginError('');
     } else {
-      soundEngine.playChime(220, 160, 0.18);
+      soundEngine.play('access/denied');
       setLoginError('INVALID CREW PIN. TRY AGAIN.');
     }
   };
 
   const handleQuickDemoLogin = (store) => {
-    soundEngine.playEngineRev();
+    soundEngine.play('access/granted');
     setLoggedStoreId(store.id);
-    setDetailStoreId(store.id);
+    openGarageForStore(store.id);
     setLoginModalStore(null);
   };
 
   const handleEnterViceCity = () => {
-    soundEngine.playEngineRev();
+    if (!muted) {
+      soundEngine.setEnabled(true);
+      soundEngine.play('ui/enter-city');
+      soundEngine.play('fixer/welcome', { delay: 380 });
+    }
     setEnteredCity(true);
   };
 
   const handleStoreCardClick = (store) => {
     if (loggedStoreId === store.id) {
-      soundEngine.playChime(587.33, 880, 0.12);
-      setDetailStoreId(store.id);
+      openGarageForStore(store.id);
     } else {
-      soundEngine.playChime(440, 659.25, 0.12);
+      soundEngine.play('access/crew-select');
       setLoginModalStore(store);
       setPasscodeInput('');
       setLoginError('');
@@ -1260,7 +1827,8 @@ export default function App() {
     const currentWeekKey = getWeekKey();
     const existing = weeklyCheckIns[storeId] || { lastWeek: '', streak: 0 };
     if (existing.lastWeek === currentWeekKey) return;
-    soundEngine.playNitroBoost();
+    soundEngine.play('milestones/nitro-plus-3');
+    soundEngine.play('fixer/check-in', { delay: 360 });
     setWeeklyCheckIns((prev) => ({
       ...prev,
       [storeId]: { lastWeek: currentWeekKey, streak: existing.streak + 1 }
@@ -1269,13 +1837,14 @@ export default function App() {
       ...prev,
       [storeId]: (prev[storeId] || 0) + 3
     }));
+    queueGarageEvent('milestones/nitro-plus-3');
     triggerEasterToast('WEEKLY CHECK-IN CLAIMED! +3 FREE NITRO CHARGES.');
   };
 
   const handleSwitchRegion = (nextCode) => {
     const target = REGION_CONFIGS[nextCode];
     if (!target) return;
-    soundEngine.playChime(523.25, 783.99, 0.14);
+    soundEngine.play('ui/toggle');
 
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -1302,7 +1871,7 @@ export default function App() {
         {
           id: `init-${nextCode}`,
           storeName: target.fleet[0]?.name || 'Flagship Crew',
-          car: target.fleet[0]?.car || 'Infernus White V12',
+          car: target.fleet[0]?.car || 'Lamborghini Aventador SVJ',
           lockName: 'OUTER PERIMETER GATE',
           damage: 200,
           isCrit: true,
@@ -1334,8 +1903,8 @@ export default function App() {
           lastSynced: syncStatus.lastSynced
         })
       );
-    } catch {
-      // Ignore storage quota errors
+    } catch (err) {
+      // ignore storage quota errors
     }
   }, [
     STORAGE_KEY,
@@ -1360,13 +1929,6 @@ export default function App() {
     return (day === 0 || day === 6) && hr >= 10 && hr < 16;
   }, []);
 
-  const toggleMute = () => {
-    const next = !muted;
-    setMuted(next);
-    soundEngine.setMuted(next);
-    if (!next) soundEngine.playChime(587.33, 880, 0.12);
-  };
-
   const enrichedStores = useMemo(() => {
     return stores.map((s) => {
       const pct = s.fullTarget > 0 ? Math.round((s.currentSales / s.fullTarget) * 1000) / 10 : 0;
@@ -1374,7 +1936,6 @@ export default function App() {
       const fullReached = pct >= 100;
       const stretchReached = pct >= 120;
 
-      // Unit targets computed cleanly from ASP (or directly synced if unit columns exist)
       const cutInUnits = s.cutInUnits ?? Math.round(s.cutInTarget / UNIT_ASP);
       const fullUnits = s.fullUnits ?? Math.round(s.fullTarget / UNIT_ASP);
       const currentUnits = s.currentUnits ?? Math.round(s.currentSales / UNIT_ASP);
@@ -1415,9 +1976,10 @@ export default function App() {
     [enrichedStores, detailStoreId]
   );
 
-  const rankedStores = useMemo(() => {
-    return [...enrichedStores].sort((a, b) => b.pct - a.pct || b.currentSales - a.currentSales);
-  }, [enrichedStores]);
+  const rankedStores = useMemo(
+    () => [...enrichedStores].sort((a, b) => b.pct - a.pct || b.currentSales - a.currentSales),
+    [enrichedStores]
+  );
 
   const tickerHeadlines = useMemo(() => {
     const top1 = rankedStores[0];
@@ -1470,21 +2032,24 @@ export default function App() {
   }, [vaultHp, INITIAL_VAULT_LOCKS]);
 
   const handlePlantVaultCharge = () => {
-    if (!loggedStore || loggedStore.availableCharges <= 0 || vaultHp <= 0) return;
+    if (!loggedStore || loggedStore.availableCharges <= 0 || vaultHp <= 0) {
+      soundEngine.play('vault/empty');
+      return;
+    }
 
     setSpentCharges((prev) => ({
       ...prev,
       [loggedStore.id]: (prev[loggedStore.id] || 0) + 1
     }));
 
-    soundEngine.playNitroBoost();
-    soundEngine.playArmCharge();
+    soundEngine.play('vault/charge-armed');
 
     const chargeId = `c4-${Date.now()}-${Math.random()}`;
     const posX = Math.floor(24 + Math.random() * 52);
     const posY = Math.floor(26 + Math.random() * 44);
     const strikerStore = { ...loggedStore };
-    const targetLockName = INITIAL_VAULT_LOCKS[Math.min(2, activeLockIndex)]?.name || 'STAR ISLAND VAULT';
+    const targetLockName =
+      INITIAL_VAULT_LOCKS[Math.min(2, activeLockIndex)]?.name || 'STAR ISLAND VAULT';
     const lock1Threshold = INITIAL_VAULT_LOCKS[0]?.thresholdMin ?? 0;
     const lock2Threshold = INITIAL_VAULT_LOCKS[1]?.thresholdMin ?? 0;
 
@@ -1500,23 +2065,49 @@ export default function App() {
       const isCrit = Math.random() < critChance;
       const damage = isCrit ? 200 : 100;
 
-      soundEngine.playVaultExplosion(isCrit);
       setVaultShaking(true);
       setTimeout(() => setVaultShaking(false), 450);
 
+      let willBreach = false;
+      let unlockedLockId = null;
       setVaultHp((prevHp) => {
         const nextHp = Math.max(0, prevHp - damage);
+        const nowKey = `${Date.now()}-${Math.random()}`;
         if (prevHp > lock1Threshold && nextHp <= lock1Threshold) {
+          unlockedLockId = 1;
           setLockBreakers((b) => ({ ...b, 1: strikerStore.name }));
+          setLockUnlockAnims((a) => ({ ...a, 1: nowKey }));
         }
         if (prevHp > lock2Threshold && nextHp <= lock2Threshold) {
+          unlockedLockId = 2;
           setLockBreakers((b) => ({ ...b, 2: strikerStore.name }));
+          setLockUnlockAnims((a) => ({ ...a, 2: nowKey }));
         }
         if (prevHp > 0 && nextHp === 0) {
+          willBreach = true;
+          unlockedLockId = 3;
           setLockBreakers((b) => ({ ...b, 3: strikerStore.name }));
+          setLockUnlockAnims((a) => ({ ...a, 3: nowKey }));
         }
         return nextHp;
       });
+
+      if (willBreach || vaultHp - damage <= 0) {
+        soundEngine.play('vault/vault-breach');
+        soundEngine.play('fixer/vault', { delay: 480 });
+        setVaultMotionState({ mode: 'breach', key: `breach-${Date.now()}` });
+      } else if (isCrit) {
+        soundEngine.play('vault/vault-critical');
+        soundEngine.play('fixer/critical', { delay: 320 });
+        setVaultMotionState({ mode: 'critical', key: `hit-${Date.now()}-${Math.random()}` });
+      } else {
+        soundEngine.play('vault/vault-hit');
+        setVaultMotionState({ mode: 'hit', key: `hit-${Date.now()}-${Math.random()}` });
+      }
+
+      if (unlockedLockId) {
+        soundEngine.play(`locks/unlock-${unlockedLockId}`, { delay: 220 });
+      }
 
       const hitId = `hit-${Date.now()}-${Math.random()}`;
       setFloatingHits((prev) => [
@@ -1543,32 +2134,51 @@ export default function App() {
     }, 1050);
   };
 
+  // --- Payphone Hits ---
   const openPayphoneModal = () => {
-    soundEngine.playPayphoneRing();
     setPayphoneUnread(false);
+    setPayphoneAnswered(false);
     setPayphoneModalOpen(true);
+    soundEngine.play('phone/payphone-ring');
   };
 
+  const handleAnswerPayphone = () => {
+    soundEngine.stop('phone');
+    setPayphoneAnswered(true);
+    soundEngine.play('phone/payphone-answer', { level: 0.7 });
+    soundEngine.play('fixer/briefing', { delay: 310 });
+  };
+
+  const handleDismissPayphone = () => {
+    soundEngine.stop('phone');
+    soundEngine.stop('voice');
+    soundEngine.play('phone/hang-up');
+    setPayphoneModalOpen(false);
+  };
+
+  const handleCopyThatPayphone = () => {
+    soundEngine.stop('phone');
+    soundEngine.stop('voice');
+    soundEngine.play('phone/copy-that');
+    setPayphoneModalOpen(false);
+  };
+
+  // --- TM Admin ---
   const handleAdminPinSubmit = (e) => {
     if (e) e.preventDefault();
     if (adminPinInput.trim() === '0427') {
-      soundEngine.playEngineRev();
+      soundEngine.play('access/granted');
       setAdminUnlocked(true);
       setAdminPinError('');
       setAdminPinInput('');
     } else {
-      soundEngine.playChime(200, 150, 0.2);
+      soundEngine.play('access/denied');
       setAdminPinError('ACCESS DENIED. INVALID TM PASSCODE.');
     }
   };
 
-  const triggerAdminToast = (msg) => {
-    setAdminToast(msg);
-    setTimeout(() => setAdminToast(''), 3200);
-  };
-
   const handleGoogleSheetSync = async () => {
-    soundEngine.playChime(523.25, 783.99, 0.14);
+    soundEngine.play('ui/tap');
     setSyncStatus((prev) => ({
       ...prev,
       state: 'syncing',
@@ -1592,9 +2202,16 @@ export default function App() {
       const salesMap = {};
       if (salesRows.length > 1) {
         const sHeaders = salesRows[0].map((h) => h.toLowerCase());
-        const idCol = sHeaders.findIndex((h) => h.includes('id') || h.includes('code') || h.includes('store'));
+        const idCol = sHeaders.findIndex(
+          (h) => h.includes('id') || h.includes('code') || h.includes('store')
+        );
         const salesCol = sHeaders.findIndex(
-          (h) => h.includes('sale') || h.includes('actual') || h.includes('rev') || h.includes('unit') || h.includes('total')
+          (h) =>
+            h.includes('sale') ||
+            h.includes('actual') ||
+            h.includes('rev') ||
+            h.includes('unit') ||
+            h.includes('total')
         );
 
         for (let i = 1; i < salesRows.length; i++) {
@@ -1608,7 +2225,7 @@ export default function App() {
       let updatedCount = 0;
       setStores((prevStores) =>
         prevStores.map((store) => {
-          let updated = { ...store };
+          const updated = { ...store };
           const saleById = salesMap[store.id.toUpperCase()];
           const saleByName = salesMap[store.name.toUpperCase()];
           if (saleById !== undefined) {
@@ -1623,15 +2240,15 @@ export default function App() {
       );
 
       const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      soundEngine.playChime(659.25, 1046.5, 0.22);
+      soundEngine.play('ui/sync');
       setSyncStatus({
         state: 'success',
         message: `Live CSV Sync Complete (${Math.max(regRows.length - 1, region.fleet.length)} rows checked)`,
         lastSynced: nowTime,
         rowsParsed: updatedCount
       });
-    } catch {
-      soundEngine.playChime(240, 180, 0.2);
+    } catch (err) {
+      soundEngine.play('ui/error');
       setSyncStatus({
         state: 'error',
         message:
@@ -1643,20 +2260,24 @@ export default function App() {
   };
 
   const handleGrantBonusNitro = () => {
-    soundEngine.playNitroBoost();
+    soundEngine.play('rewards/nitro');
     setBonusCharges((prev) => ({
       ...prev,
       [adminGrantStoreId]: (prev[adminGrantStoreId] || 0) + 1
     }));
     const targetStore = stores.find((s) => s.id === adminGrantStoreId);
-    triggerAdminToast(`+1 NITRO CHARGE GRANTED TO ${targetStore?.name.toUpperCase() || adminGrantStoreId}`);
+    triggerAdminToast(
+      `+1 NITRO CHARGE GRANTED TO ${targetStore?.name.toUpperCase() || adminGrantStoreId}`
+    );
   };
 
   const handleResetVaultHp = () => {
-    soundEngine.playVaultExplosion(true);
+    soundEngine.play('ui/confirm');
     setVaultHp(VAULT_MAX_HP);
     setPlantedCharges([]);
     setLockBreakers({});
+    setLockUnlockAnims({});
+    setVaultMotionState({ mode: 'idle', key: `reset-${Date.now()}` });
     setBattleLog((prev) => [
       {
         id: `reset-${Date.now()}`,
@@ -1748,17 +2369,32 @@ export default function App() {
           <BrandLogosBar regionCode={region.code} onSamsungTap={handleSamsungLogoTap} />
 
           <div className="flex items-center gap-1.5">
-            <button
-              onClick={handleCycleRadio}
-              className={`px-2.5 py-1.5 rounded-full border text-[10px] font-extrabold flex items-center gap-1 transition cursor-pointer ${
-                radioStation !== 'OFF'
-                  ? 'bg-[#ff2a85]/25 border-[#ff2a85] text-[#ffcc00] shadow-[0_0_12px_rgba(255,42,133,0.5)]'
-                  : 'bg-[#1a0b30]/90 border-white/15 text-purple-200/80 hover:border-[#00f0ff]'
-              }`}
-            >
-              <Radio className={`w-3.5 h-3.5 ${radioStation !== 'OFF' ? 'animate-spin' : ''}`} />
-              <span>{radioStation === 'OFF' ? 'RADIO' : radioStation}</span>
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={handleCycleRadio}
+                className={`px-2.5 py-1.5 rounded-full border text-[10px] font-extrabold flex items-center gap-1 transition cursor-pointer ${
+                  radioStation !== 'OFF'
+                    ? 'bg-[#ff2a85]/25 border-[#ff2a85] text-[#ffcc00] shadow-[0_0_12px_rgba(255,42,133,0.5)]'
+                    : 'bg-[#1a0b30]/90 border-white/15 text-purple-200/80 hover:border-[#00f0ff]'
+                }`}
+                title="Toggle LEONIDA HEAT Radio"
+              >
+                <Radio className={`w-3.5 h-3.5 ${radioStation !== 'OFF' ? 'animate-spin' : ''}`} />
+                <span className="max-w-[110px] truncate">
+                  {radioStation === 'OFF' ? 'LEONIDA HEAT' : radioTrackTitle}
+                </span>
+              </button>
+              {radioStation !== 'OFF' && (
+                <button
+                  onClick={handleSkipRadioTrack}
+                  className="p-1.5 rounded-full bg-[#1a0b30]/90 border border-[#ff2a85]/50 text-[#ffcc00] hover:border-[#00f0ff] transition cursor-pointer text-[10px] leading-none"
+                  aria-label="Skip to next track"
+                  title="Next track"
+                >
+                  ⏭
+                </button>
+              )}
+            </div>
 
             <button
               onClick={toggleMute}
@@ -1799,14 +2435,12 @@ export default function App() {
           <div className="max-w-xs mx-auto">
             <SupercarVisual
               imgSrc="/wa-01.png"
-              styleType="wedge"
               cutInReached={true}
               stretchReached={true}
               size="hero"
             />
           </div>
 
-          {/* Partner Reward Briefing Card */}
           <div className="font-body bg-[#170a2c]/82 backdrop-blur-md border border-[#ff2a85]/45 rounded-2xl p-4 text-left shadow-[0_12px_40px_rgba(0,0,0,0.65)] space-y-3">
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
               <span className="font-vice text-lg text-[#ffcc00] tracking-wider flex items-center gap-2">
@@ -1905,28 +2539,38 @@ export default function App() {
                               <img
                                 src="/charlie-mower.png"
                                 alt="Charlie"
-                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                                className={`w-full h-full object-contain p-0.5 ${pizzaBoostTimer > 0 ? 'animate-bounce' : ''}`}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                                className={`w-full h-full object-contain p-0.5 ${
+                                  pizzaBoostTimer > 0 ? 'animate-bounce' : ''
+                                }`}
                               />
                             ) : tile === 'weed' ? (
                               <img
                                 src="/lawn-weed.png"
                                 alt="Weed"
-                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
                                 className="w-full h-full object-contain p-0.5"
                               />
                             ) : tile === 'gnome' ? (
                               <img
                                 src="/lawn-gnome.png"
                                 alt="Gnome"
-                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
                                 className="w-full h-full object-contain p-0.5"
                               />
                             ) : tile === 'pizza' ? (
                               <img
                                 src="/pizza-slice.png"
                                 alt="Pizza"
-                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
                                 className="w-full h-full object-contain p-0.5 animate-pulse"
                               />
                             ) : tile === 'shiny' ? (
@@ -1939,7 +2583,6 @@ export default function App() {
                       })}
                     </div>
 
-                    {/* Mobile On-Screen D-Pad */}
                     <div className="flex flex-col items-center gap-1 pt-1">
                       <button
                         onClick={() => moveCharlie(0, -1)}
@@ -1976,14 +2619,18 @@ export default function App() {
                         <img
                           src="/golden-gnome.png"
                           alt="Golden Gnome"
-                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
                           className="w-36 h-36 object-contain drop-shadow-[0_0_24px_rgba(255,204,0,0.85)] animate-bounce"
                         />
                       ) : (
                         <img
                           src="/charlie-mower-front.png"
                           alt="Charlie's Lawn"
-                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
                           className="w-40 h-40 sm:w-44 sm:h-44 object-contain drop-shadow-[0_8px_20px_rgba(74,222,128,0.45)]"
                         />
                       )}
@@ -2099,7 +2746,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                soundEngine.playChime(520, 380, 0.1);
+                soundEngine.play('ui/back');
                 setEnteredCity(false);
               }}
               className="p-1.5 rounded-full bg-white/10 border border-white/15 text-[#00f0ff] hover:border-[#00f0ff] transition cursor-pointer shrink-0"
@@ -2156,14 +2803,15 @@ export default function App() {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
-                  onClick={() => setDetailStoreId(loggedStore.id)}
+                  onClick={() => openGarageForStore(loggedStore.id)}
                   className="text-[11px] font-bold text-[#00f0ff] underline cursor-pointer"
                 >
                   Garage
                 </button>
                 <button
                   onClick={() => {
-                    soundEngine.playChime(320, 220, 0.12);
+                    soundEngine.stopAll();
+                    soundEngine.play('access/log-out');
                     setLoggedStoreId(null);
                   }}
                   className="text-purple-300/80 hover:text-white p-0.5 cursor-pointer"
@@ -2179,7 +2827,10 @@ export default function App() {
 
       <main className="relative z-10 max-w-xl mx-auto px-3.5 pt-3 space-y-4">
         <button
-          onClick={() => setIntelIndex((prev) => (prev + 1) % tickerHeadlines.length)}
+          onClick={() => {
+            soundEngine.play('ui/intel');
+            setIntelIndex((prev) => (prev + 1) % tickerHeadlines.length);
+          }}
           className="w-full bg-[#17092b]/90 border border-[#ff2a85]/40 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-left hover:border-[#00f0ff] transition cursor-pointer backdrop-blur-md"
           title="Tap for next live update"
         >
@@ -2191,9 +2842,7 @@ export default function App() {
           </span>
         </button>
 
-        {/* ----------------------------------------------------------------------
-            VIEW 1: CREW GARAGE (PUBLIC % ONLY • UNITS HIDDEN BEHIND PIN)
-        ---------------------------------------------------------------------- */}
+        {/* VIEW 1: FLEET */}
         {activeTab === 'fleet' && (
           <section className="space-y-3.5">
             <HowToPlayStrip />
@@ -2276,7 +2925,6 @@ export default function App() {
                       <SupercarVisual
                         imgSrc={store.img}
                         flipX={store.flipX}
-                        styleType={store.carStyle}
                         cutInReached={store.cutInReached}
                         stretchReached={store.stretchReached}
                       />
@@ -2343,15 +2991,13 @@ export default function App() {
           </section>
         )}
 
-        {/* ----------------------------------------------------------------------
-            VIEW 2: TURF RANK LEADERBOARD & FYF REWARD SPLIT (CUT-IN ELIGIBLE)
-        ---------------------------------------------------------------------- */}
+        {/* VIEW 2: TURF RANK */}
         {activeTab === 'leaderboard' && (
           <section className="space-y-4">
             <div className="flex items-end justify-between">
               <div>
                 <h2 className="font-vice text-3xl text-white tracking-wider leading-none">
-                  {region.code} TURF RANK & ${region.poolTotal.toLocaleString()} FYF POOL
+                  {region.code} TURF RANK &amp; ${region.poolTotal.toLocaleString()} FYF POOL
                 </h2>
                 <p className="text-xs text-purple-200/75 mt-0.5">
                   Stores must hit their <strong className="text-[#00f0ff]">Cut-In minimum</strong> to be eligible for the $
@@ -2515,9 +3161,7 @@ export default function App() {
           </section>
         )}
 
-        {/* ----------------------------------------------------------------------
-            VIEW 3: VAULT HEIST (CO-OP BOSS BATTLE & SPOT PRIZE LOCKS)
-        ---------------------------------------------------------------------- */}
+        {/* VIEW 3: VAULT HEIST */}
         {activeTab === 'vault' && (
           <section className="space-y-4">
             <div className="flex items-start justify-between gap-2">
@@ -2564,7 +3208,7 @@ export default function App() {
                   <ShieldAlert className="w-3.5 h-3.5" />
                   {vaultHp > 0
                     ? `${region.code} VAULT ARMOR (SPOT PRIZE BRIEFINGS)`
-                    : `VAULT BREACHED — ALL 3 LOCKS CLAIMED!`}
+                    : 'VAULT BREACHED — ALL 3 LOCKS CLAIMED!'}
                 </div>
 
                 <div className="font-vice text-5xl sm:text-6xl text-white tracking-wider drop-shadow-[0_0_16px_rgba(255,204,0,0.45)]">
@@ -2576,33 +3220,57 @@ export default function App() {
               </div>
 
               <div className="relative my-3 flex items-center justify-center">
-                {vaultHp > 0 ? (
-                  !vaultClosedErr ? (
-                    <img
-                      src="/vault-closed.png"
-                      alt="Star Island Armored Vault"
-                      onError={() => setVaultClosedErr(true)}
-                      className="w-40 h-40 sm:w-44 sm:h-44 object-contain drop-shadow-[0_0_24px_rgba(255,42,133,0.65)]"
+                <div
+                  className="relative w-48 sm:w-56 flex items-center justify-center"
+                  style={{ aspectRatio: '384 / 248' }}
+                >
+                  {vaultMotionState.mode === 'breach' ? (
+                    <ViceMotion
+                      clip="vault/vault-breach"
+                      playKey={vaultMotionState.key}
+                      fallback="/vault-open.png"
+                      alt="Star Island Vault Breaching"
+                      className="w-full h-full drop-shadow-[0_0_30px_rgba(255,204,0,0.85)]"
+                      onDone={() =>
+                        setVaultMotionState({ mode: 'open', key: `open-${Date.now()}` })
+                      }
+                    />
+                  ) : vaultHp <= 0 || vaultMotionState.mode === 'open' ? (
+                    <ViceMotion
+                      clip="vault/vault-open"
+                      playKey="vault-open"
+                      fallback="/vault-open.png"
+                      alt="Star Island Vault Breached"
+                      className="w-full h-full drop-shadow-[0_0_30px_rgba(255,204,0,0.85)]"
+                    />
+                  ) : vaultMotionState.mode === 'critical' ? (
+                    <ViceMotion
+                      clip="vault/vault-critical"
+                      playKey={vaultMotionState.key}
+                      fallback="/vault-closed.png"
+                      alt="Vault Critical Hit"
+                      className="w-full h-full drop-shadow-[0_0_30px_rgba(255,204,0,0.9)]"
+                      onDone={() => setVaultMotionState({ mode: 'idle', key: 'idle' })}
+                    />
+                  ) : vaultMotionState.mode === 'hit' ? (
+                    <ViceMotion
+                      clip="vault/vault-hit"
+                      playKey={vaultMotionState.key}
+                      fallback="/vault-closed.png"
+                      alt="Vault Hit"
+                      className="w-full h-full drop-shadow-[0_0_24px_rgba(0,240,255,0.85)]"
+                      onDone={() => setVaultMotionState({ mode: 'idle', key: 'idle' })}
                     />
                   ) : (
-                    <div className="w-36 h-36 rounded-full border-4 border-[#ffcc00] bg-[#1a0b30] flex flex-col items-center justify-center shadow-[0_0_30px_rgba(255,204,0,0.35)]">
-                      <Lock className="w-12 h-12 text-[#ffcc00]" />
-                      <span className="font-vice text-lg text-[#00f0ff] mt-1">SEALED</span>
-                    </div>
-                  )
-                ) : !vaultOpenErr ? (
-                  <img
-                    src="/vault-open.png"
-                    alt="Star Island Vault Breached"
-                    onError={() => setVaultOpenErr(true)}
-                    className="w-40 h-40 sm:w-44 sm:h-44 object-contain drop-shadow-[0_0_30px_rgba(255,204,0,0.85)]"
-                  />
-                ) : (
-                  <div className="w-36 h-36 rounded-full border-4 border-[#00f0ff] bg-[#1a0b30] flex flex-col items-center justify-center shadow-[0_0_30px_rgba(0,240,255,0.45)]">
-                    <Unlock className="w-12 h-12 text-[#00f0ff]" />
-                    <span className="font-vice text-lg text-[#ffcc00] mt-1">BREACHED</span>
-                  </div>
-                )}
+                    <ViceMotion
+                      clip="vault/vault-idle"
+                      playKey="vault-idle"
+                      fallback="/vault-closed.png"
+                      alt="Star Island Armored Vault"
+                      className="w-full h-full drop-shadow-[0_0_24px_rgba(255,42,133,0.65)]"
+                    />
+                  )}
+                </div>
 
                 {plantedCharges.map((charge) => (
                   <div
@@ -2610,26 +3278,18 @@ export default function App() {
                     style={{ left: `${charge.x}%`, top: `${charge.y}%` }}
                     className="absolute z-20 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center"
                   >
-                    {!c4ImgErr ? (
-                      <div className="relative flex flex-col items-center animate-bounce">
-                        <img
-                          src="/c4-charge.png"
-                          alt="Armed Nitro Charge"
-                          onError={() => setC4ImgErr(true)}
-                          className="w-12 h-12 object-contain drop-shadow-[0_0_16px_#ff2a85]"
-                        />
-                        <span className="-mt-1 px-1.5 py-0.2 rounded bg-[#120822] border border-[#ff2a85] font-vice text-[10px] text-[#ffcc00] tracking-wider">
-                          ARMED • 1.0s
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="px-2 py-1 rounded-lg bg-[#120822] border-2 border-[#ff2a85] shadow-[0_0_16px_#ff2a85] flex items-center gap-1 animate-bounce">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#ff2a85] animate-ping" />
-                        <span className="font-vice text-xs text-[#ffcc00] tracking-wider">
-                          ARMED • 1.0s
-                        </span>
-                      </div>
-                    )}
+                    <div className="relative w-12 h-12 flex items-center justify-center">
+                      <ViceMotion
+                        clip="vault/charge-armed"
+                        playKey={charge.id}
+                        fallback="/c4-charge.png"
+                        alt="Armed Nitro Charge"
+                        className="w-12 h-12 drop-shadow-[0_0_16px_#ff2a85]"
+                      />
+                    </div>
+                    <span className="-mt-1 px-1.5 py-0.2 rounded bg-[#120822] border border-[#ff2a85] font-vice text-[10px] text-[#ffcc00] tracking-wider">
+                      ARMED • 1.0s
+                    </span>
                     <span className="text-[9px] font-extrabold bg-black/80 text-white px-1.5 rounded mt-0.5">
                       {charge.storeName}
                     </span>
@@ -2653,6 +3313,7 @@ export default function App() {
                   const isBroken = vaultHp <= lock.thresholdMin;
                   const isCurrentTarget = !isBroken && activeLockIndex === idx;
                   const breakerStore = lockBreakers[lock.id];
+                  const unlockAnimKey = lockUnlockAnims[lock.id];
 
                   return (
                     <div
@@ -2665,14 +3326,40 @@ export default function App() {
                           : 'bg-black/40 border-white/10 text-purple-300/50'
                       }`}
                     >
-                      <div className="flex justify-center mb-1">
+                      <div className="flex justify-center mb-1 h-7 items-center">
                         {isBroken ? (
-                          <Unlock className="w-4 h-4 text-emerald-400" />
+                          unlockAnimKey ? (
+                            <ViceMotion
+                              clip="locks/lock-unlock"
+                              playKey={unlockAnimKey}
+                              alt={`Unlocking Lock 0${lock.id}`}
+                              className="w-7 h-7"
+                              onDone={() =>
+                                setLockUnlockAnims((prev) => {
+                                  const next = { ...prev };
+                                  delete next[lock.id];
+                                  return next;
+                                })
+                              }
+                            />
+                          ) : (
+                            <ViceMotion
+                              clip="locks/lock-open"
+                              alt={`Lock 0${lock.id} Open`}
+                              className="w-7 h-7"
+                            />
+                          )
+                        ) : isCurrentTarget ? (
+                          <ViceMotion
+                            clip="locks/lock-targeting"
+                            alt={`Lock 0${lock.id} Targeting`}
+                            className="w-7 h-7"
+                          />
                         ) : (
-                          <Lock
-                            className={`w-4 h-4 ${
-                              isCurrentTarget ? 'text-[#ffcc00]' : 'text-purple-400/40'
-                            }`}
+                          <ViceMotion
+                            clip="locks/lock-armed"
+                            alt={`Lock 0${lock.id} Armed`}
+                            className="w-7 h-7"
                           />
                         )}
                       </div>
@@ -2687,14 +3374,12 @@ export default function App() {
                           : 'ARMED'}
                       </div>
                       <div className="mt-1 pt-1 border-t border-white/10 text-[8px] font-bold text-[#ffcc00] leading-tight flex flex-col items-center gap-0.5">
-                        {!briefcaseImgErr && (
-                          <img
-                            src="/briefcase.png"
-                            alt="Mystery Briefcase"
-                            onError={() => setBriefcaseImgErr(true)}
-                            className="w-6 h-6 object-contain drop-shadow-[0_0_8px_rgba(255,204,0,0.65)]"
-                          />
-                        )}
+                        <ViceMotion
+                          clip={isBroken ? 'icons/briefcase-claimed' : 'icons/briefcase'}
+                          fallback="/briefcase.png"
+                          alt={isBroken ? 'Briefcase Claimed' : 'Mystery Briefcase'}
+                          className="w-6 h-6 drop-shadow-[0_0_8px_rgba(255,204,0,0.65)]"
+                        />
                         <span>{lock.briefcasePrize}</span>
                       </div>
                     </div>
@@ -2708,7 +3393,7 @@ export default function App() {
                   className="w-full py-3.5 px-4 rounded-2xl bg-white/10 border border-[#00f0ff]/50 text-[#00f0ff] font-vice text-xl tracking-wider flex items-center justify-center gap-2 hover:bg-[#00f0ff]/15 transition cursor-pointer"
                 >
                   <KeyRound className="w-5 h-5" />
-                  SELECT & UNLOCK YOUR STORE IN FLEET TO PLANT CHARGES
+                  SELECT &amp; UNLOCK YOUR STORE IN FLEET TO PLANT CHARGES
                 </button>
               ) : (
                 <div className="space-y-2">
@@ -2790,9 +3475,7 @@ export default function App() {
           </section>
         )}
 
-        {/* ----------------------------------------------------------------------
-            VIEW 4: TM ADMIN COMMAND CONSOLE (PASSCODE: 0427)
-        ---------------------------------------------------------------------- */}
+        {/* VIEW 4: TM ADMIN CONSOLE (PASSCODE: 0427) */}
         {activeTab === 'admin' && (
           <section className="space-y-4">
             <div className="flex items-end justify-between">
@@ -2823,7 +3506,15 @@ export default function App() {
                   inputMode="numeric"
                   maxLength={4}
                   value={adminPinInput}
-                  onChange={(e) => setAdminPinInput(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (next.length > adminPinInput.length) {
+                      soundEngine.play('access/pin-key');
+                    } else if (next.length < adminPinInput.length) {
+                      soundEngine.play('access/pin-delete');
+                    }
+                    setAdminPinInput(next);
+                  }}
                   placeholder="••••"
                   className="w-36 mx-auto block text-center tracking-[0.4em] font-vice text-3xl bg-[#120822] border border-[#00f0ff]/50 rounded-xl py-2 text-white focus:outline-none focus:border-[#ffcc00]"
                 />
@@ -2845,7 +3536,6 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Territory Switcher */}
                 <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="font-vice text-lg text-[#00f0ff] tracking-wider">
@@ -2875,7 +3565,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Google Sheet Sync */}
                 <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="font-vice text-lg text-[#ffcc00] tracking-wider flex items-center gap-1.5">
@@ -2900,7 +3589,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Grant Bonus Nitro & Reset Vault */}
                 <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-3">
                   <span className="font-vice text-lg text-[#00f0ff] tracking-wider block">
                     VAULT &amp; NITRO CONTROLS
@@ -2932,7 +3620,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Weekly Payphone Hit Editor */}
                 <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="font-vice text-lg text-[#ffcc00] tracking-wider flex items-center gap-1.5">
@@ -3022,7 +3709,15 @@ export default function App() {
                 inputMode="numeric"
                 maxLength={4}
                 value={passcodeInput}
-                onChange={(e) => setPasscodeInput(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next.length > passcodeInput.length) {
+                    soundEngine.play('access/pin-key');
+                  } else if (next.length < passcodeInput.length) {
+                    soundEngine.play('access/pin-delete');
+                  }
+                  setPasscodeInput(next);
+                }}
                 placeholder="••••"
                 autoFocus
                 className="w-36 mx-auto block text-center tracking-[0.4em] font-vice text-3xl bg-[#120822] border border-[#00f0ff]/60 rounded-xl py-2 text-white focus:outline-none focus:border-[#ffcc00]"
@@ -3063,7 +3758,10 @@ export default function App() {
                 <p className="text-[11px] font-semibold text-[#ff7eb6]">{detailStore.car}</p>
               </div>
               <button
-                onClick={() => setDetailStoreId(null)}
+                onClick={() => {
+                  soundEngine.play('garage/close');
+                  setDetailStoreId(null);
+                }}
                 className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
                 aria-label="Close Garage"
               >
@@ -3072,30 +3770,42 @@ export default function App() {
             </div>
 
             <div className="p-4 space-y-4">
-              <SupercarVisual
-                imgSrc={detailStore.img}
-                flipX={detailStore.flipX}
-                styleType={detailStore.carStyle}
-                cutInReached={detailStore.cutInReached}
-                stretchReached={detailStore.stretchReached}
-                size="hero"
+              <GarageCarMotion
+                key={`${detailStore.id}-${garageVisitId}`}
+                store={detailStore}
+                visitId={garageVisitId}
+                event={garageEvent}
+                onClearEvent={clearGarageEvent}
+                onTapCar={() => {
+                  soundEngine.play('garage/rev');
+                  queueGarageEvent('garage/rev');
+                }}
               />
 
-              {/* Private Unit Progress (Only visible inside PIN-locked Garage) */}
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="bg-[#120822] border border-white/10 rounded-xl p-2.5">
                   <div className="text-[9px] font-bold text-purple-300/75 uppercase">Current</div>
-                  <div className="font-vice text-2xl text-[#00f0ff]">{detailStore.currentUnits}</div>
+                  <div className="font-vice text-2xl text-[#00f0ff]">
+                    {detailStore.currentUnits}
+                  </div>
                   <div className="text-[9px] text-purple-300/70">UNITS</div>
                 </div>
                 <div className="bg-[#120822] border border-white/10 rounded-xl p-2.5">
-                  <div className="text-[9px] font-bold text-purple-300/75 uppercase">Cut-In Min.</div>
-                  <div className="font-vice text-2xl text-[#ff85b8]">{detailStore.cutInUnits}</div>
+                  <div className="text-[9px] font-bold text-purple-300/75 uppercase">
+                    Cut-In Min.
+                  </div>
+                  <div className="font-vice text-2xl text-[#ff85b8]">
+                    {detailStore.cutInUnits}
+                  </div>
                   <div className="text-[9px] text-purple-300/70">UNITS</div>
                 </div>
                 <div className="bg-[#120822] border border-white/10 rounded-xl p-2.5">
-                  <div className="text-[9px] font-bold text-purple-300/75 uppercase">Full Target</div>
-                  <div className="font-vice text-2xl text-[#ffcc00]">{detailStore.fullUnits}</div>
+                  <div className="text-[9px] font-bold text-purple-300/75 uppercase">
+                    Full Target
+                  </div>
+                  <div className="font-vice text-2xl text-[#ffcc00]">
+                    {detailStore.fullUnits}
+                  </div>
                   <div className="text-[9px] text-purple-300/70">UNITS</div>
                 </div>
               </div>
@@ -3107,11 +3817,12 @@ export default function App() {
                     detailStore.cutInReached ? 'text-[#00f0ff]' : 'text-[#ff85b8]'
                   }`}
                 >
-                  {detailStore.cutInReached ? '● ELIGIBLE FOR FYF POOL' : '● HIT CUT-IN TO QUALIFY'}
+                  {detailStore.cutInReached
+                    ? '● ELIGIBLE FOR FYF POOL'
+                    : '● HIT CUT-IN TO QUALIFY'}
                 </span>
               </div>
 
-              {/* Weekly Shift Check-In (+3 Free Nitro) */}
               {(() => {
                 const alreadyCheckedIn =
                   (weeklyCheckIns[detailStore.id]?.lastWeek || '') === getWeekKey();
@@ -3161,7 +3872,7 @@ export default function App() {
                 </div>
               </div>
               <button
-                onClick={() => setPayphoneModalOpen(false)}
+                onClick={handleDismissPayphone}
                 className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
                 aria-label="Close Payphone Hit"
               >
@@ -3170,33 +3881,44 @@ export default function App() {
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="flex items-center gap-3">
-                {!fixerImgErr ? (
-                  <img
-                    src="/fixer.png"
+              <div
+                className="flex items-center gap-3 cursor-pointer"
+                onClick={() => {
+                  if (!payphoneAnswered) handleAnswerPayphone();
+                }}
+              >
+                <div className="relative w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#00f0ff] shadow-[0_0_16px_rgba(0,240,255,0.4)] shrink-0 bg-[#120822]">
+                  <ViceMotion
+                    clip="phone/fixer-call"
+                    fallback="/fixer.png"
                     alt="The Fixer"
-                    onError={() => setFixerImgErr(true)}
-                    className="w-14 h-14 rounded-2xl object-cover border-2 border-[#00f0ff] shadow-[0_0_16px_rgba(0,240,255,0.4)] shrink-0"
+                    className="w-full h-full object-cover"
                   />
-                ) : (
-                  <div className="w-14 h-14 rounded-2xl bg-[#120822] border-2 border-[#00f0ff] flex items-center justify-center shrink-0">
-                    <PhoneCall className="w-6 h-6 text-[#ffcc00]" />
-                  </div>
-                )}
-                {!payphoneImgErr && (
-                  <img
-                    src="/payphone.png"
-                    alt="Ocean Drive Payphone"
-                    onError={() => setPayphoneImgErr(true)}
-                    className="w-14 h-14 rounded-2xl object-contain bg-[#120822] border border-[#ff2a85]/50 p-1 shrink-0"
-                  />
-                )}
+                </div>
+                <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-[#120822] border border-[#ff2a85]/50 p-1 shrink-0 flex items-center justify-center">
+                  {payphoneAnswered ? (
+                    <ViceMotion
+                      clip="phone/payphone-answer"
+                      playKey={`ans-${activePayphoneWeek}-${payphoneAnswered}`}
+                      fallback="/payphone.png"
+                      alt="Call Answered"
+                      className="w-full h-full"
+                    />
+                  ) : (
+                    <ViceMotion
+                      clip="phone/payphone-ring"
+                      fallback="/payphone.png"
+                      alt="Incoming Payphone Call"
+                      className="w-full h-full"
+                    />
+                  )}
+                </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold text-[#ff85b8] tracking-widest uppercase leading-tight">
                     {payphoneHits[activePayphoneWeek]?.caller}
                   </div>
                   <div className="text-xs text-purple-200/80 mt-0.5">
-                    Encrypted Weekly Directive
+                    {payphoneAnswered ? 'Line Connected' : 'Tap to Answer Directive'}
                   </div>
                 </div>
               </div>
@@ -3213,7 +3935,7 @@ export default function App() {
                 </span>
               </div>
               <button
-                onClick={() => setPayphoneModalOpen(false)}
+                onClick={handleCopyThatPayphone}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00f0ff] to-[#ff2a85] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
               >
                 COPY THAT — BACK TO HUSTLE
@@ -3242,65 +3964,56 @@ export default function App() {
                   setWasifGameOpen(false);
                 }}
                 className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-                aria-label="Close Mini-Game"
+                aria-label="Close Feed Wasif Pizza"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
+            <div className="p-4 text-center space-y-3">
+              <div className="flex items-center justify-between text-xs font-extrabold px-2">
+                <span className="text-[#00f0ff]">TIME: {wasifTimeLeft}s</span>
+                <span className="text-[#ff85b8]">{wasifQuote}</span>
+                <span className="text-[#ffcc00]">SCORE: {wasifScore}</span>
+              </div>
 
-            <div className="flex items-center justify-between px-4 py-2 bg-[#1a0b30] text-xs font-extrabold border-b border-white/10">
-              <span className="text-[#00f0ff]">TIME: {wasifTimeLeft}s</span>
-              <span className="text-[#ff85b8]">{wasifQuote}</span>
-              <span className="text-[#ffcc00]">SCORE: {wasifScore}</span>
-            </div>
-
-            <div className="relative h-72 bg-gradient-to-b from-[#120822] to-[#230e42] overflow-hidden">
-              {wasifActive ? (
-                <button
-                  onClick={handleFeedWasifTap}
-                  style={{ left: `${wasifPos.x}%`, top: `${wasifPos.y}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-150 cursor-pointer active:scale-90"
-                  aria-label="Feed Wasif Pizza"
-                >
-                  <div
-                    className={`relative w-28 h-28 rounded-full border-4 border-[#ffcc00] bg-[#1a0b30] flex items-center justify-center shadow-[0_0_26px_rgba(255,204,0,0.65)] overflow-hidden transition-transform duration-150 ${
-                      wasifMouthOpen ? 'scale-y-110 scale-x-95' : 'scale-100'
+              <div className="relative h-60 w-full rounded-2xl bg-[#120822] border border-white/10 overflow-hidden">
+                {wasifActive ? (
+                  <button
+                    onClick={handleFeedWasifTap}
+                    style={{
+                      left: `${wasifPos.x}%`,
+                      top: `${wasifPos.y}%`,
+                      transform: 'translate(-50%, -50%)'
+                    }}
+                    className={`absolute w-28 h-28 rounded-full border-4 border-[#ffcc00] overflow-hidden shadow-[0_0_24px_rgba(255,204,0,0.55)] cursor-pointer transition-transform ${
+                      wasifHitFlash ? 'scale-110' : 'scale-100'
                     }`}
                   >
-                    {!wasifImgErr ? (
-                      <img
-                        src={wasifMouthOpen ? '/wasif-open.png' : '/wasif-closed.png'}
-                        alt="Wasif"
-                        onError={() => setWasifImgErr(true)}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-5xl">{wasifMouthOpen ? '😮' : '😠'}</span>
-                    )}
-                    {wasifHitFlash && (
-                      <span className="absolute inset-0 flex items-center justify-center text-5xl bg-black/40">
-                        🍕
-                      </span>
-                    )}
-                  </div>
-                </button>
-              ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 space-y-2">
-                  <div className="text-5xl">🍕😠</div>
-                  <div className="font-vice text-2xl text-[#ffcc00]">
-                    {wasifTimeLeft === 0 ? `TIME UP! ${wasifScore} SLICES FED` : 'READY TO ANNOY WASIF?'}
-                  </div>
-                  <p className="text-xs text-purple-200/80 max-w-xs">
-                    Tap Wasif as fast as you can to shove pizza slices in his mouth before the 15s timer runs out.
-                  </p>
-                  <button
-                    onClick={startWasifGame}
-                    className="mt-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#ff2a85] to-[#ffcc00] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
-                  >
-                    {wasifTimeLeft === 0 ? 'PLAY AGAIN' : 'START GAME'}
+                    <img
+                      src={wasifMouthOpen ? '/wasif-open.png' : '/wasif-closed.png'}
+                      alt="Wasif"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover"
+                    />
                   </button>
-                </div>
-              )}
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center p-4">
+                    <span className="text-5xl mb-2">🍕</span>
+                    <p className="text-xs text-purple-200/80">
+                      Tap Wasif to feed him as many slices as you can in 15 seconds!
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <button
+                onClick={wasifActive ? handleFeedWasifTap : startWasifGame}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#ff2a85] to-[#ffcc00] text-[#120822] font-vice text-xl tracking-wider cursor-pointer"
+              >
+                {wasifActive ? 'THROW PIZZA 🍕' : 'START GAME'}
+              </button>
             </div>
           </div>
         </div>
@@ -3310,10 +4023,28 @@ export default function App() {
       <nav className="fixed bottom-0 inset-x-0 z-40 bg-[#120822]/95 backdrop-blur-lg border-t border-[#ff2a85]/40 px-2 py-2">
         <div className="max-w-xl mx-auto grid grid-cols-4 gap-1">
           {[
-            { id: 'fleet', label: 'Fleet', icon: Car },
-            { id: 'leaderboard', label: 'Turf Rank', icon: Trophy },
-            { id: 'vault', label: 'Vault Heist', icon: ShieldAlert },
-            { id: 'admin', label: 'TM Admin', icon: Sliders }
+            { id: 'fleet', label: 'Fleet', icon: Car, motionIcon: 'icons/fleet', sfx: 'nav/fleet' },
+            {
+              id: 'leaderboard',
+              label: 'Turf Rank',
+              icon: Trophy,
+              motionIcon: 'icons/turf-rank',
+              sfx: 'nav/turf-rank'
+            },
+            {
+              id: 'vault',
+              label: 'Vault Heist',
+              icon: ShieldAlert,
+              motionIcon: 'icons/vault',
+              sfx: 'nav/vault-heist'
+            },
+            {
+              id: 'admin',
+              label: 'TM Admin',
+              icon: Sliders,
+              motionIcon: 'icons/admin',
+              sfx: 'nav/tm-admin'
+            }
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -3321,16 +4052,21 @@ export default function App() {
               <button
                 key={tab.id}
                 onClick={() => {
-                  soundEngine.playChime(active ? 520 : 640, 820, 0.09);
+                  soundEngine.play(tab.sfx);
                   setActiveTab(tab.id);
                 }}
+                aria-label={tab.label}
                 className={`py-2 px-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
                   active
                     ? 'bg-gradient-to-t from-[#ff2a85]/25 to-[#00f0ff]/15 text-[#00f0ff] border border-[#00f0ff]/45 shadow-[0_0_15px_rgba(0,240,255,0.2)]'
                     : 'text-purple-300/65 hover:text-white'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${active ? 'text-[#ffcc00]' : ''}`} />
+                {active ? (
+                  <ViceMotion clip={tab.motionIcon} alt={tab.label} className="w-5 h-5" />
+                ) : (
+                  <Icon className="w-5 h-5" />
+                )}
                 <span className="text-[10px] font-extrabold tracking-wide">{tab.label}</span>
               </button>
             );

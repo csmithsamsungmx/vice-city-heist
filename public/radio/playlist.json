@@ -1,0 +1,23 @@
+[
+  {
+    "title": "Ocean Drive Sunset",
+    "genre": "Synth Funk",
+    "seconds": 144,
+    "src": "/radio/Ocean-Drive-Sunset.mp3",
+    "nextAtSeconds": 141.0
+  },
+  {
+    "title": "Causeway Heat",
+    "genre": "Miami Bass",
+    "seconds": 133,
+    "src": "/radio/Causeway-Heat.mp3",
+    "nextAtSeconds": 131.25
+  },
+  {
+    "title": "Star Island After Dark",
+    "genre": "Latin Urban",
+    "seconds": 152,
+    "src": "/radio/Star-Island-After-Dark.mp3",
+    "nextAtSeconds": 148.75
+  }
+]
