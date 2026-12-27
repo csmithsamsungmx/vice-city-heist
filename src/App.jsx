@@ -3609,6 +3609,36 @@ export default function App() {
                   </div>
                 )}
 
+                {/* Territory Switcher (Siloed WA / SA / NT) */}
+                <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-vice text-lg text-[#00f0ff] tracking-wider">
+                      TERRITORY SWITCHER (SILOED)
+                    </span>
+                    <button
+                      onClick={() => setAdminUnlocked(false)}
+                      className="text-[10px] font-bold text-purple-300 hover:text-white cursor-pointer"
+                    >
+                      Lock Console
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['WA', 'SA', 'NT'].map((code) => (
+                      <button
+                        key={code}
+                        onClick={() => handleSwitchRegion(code)}
+                        className={`py-2.5 rounded-xl font-vice text-lg tracking-wider border transition cursor-pointer ${
+                          regionCode === code
+                            ? 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#ffcc00]'
+                            : 'bg-black/30 border-white/10 text-purple-200 hover:border-white/30'
+                        }`}
+                      >
+                        {code} ({REGION_CONFIGS[code].fleet.length})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* TM Territory Overview Dashboard (Private to TM Admin) */}
                 <div className="bg-[#180a2e]/95 border border-[#00f0ff]/45 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
