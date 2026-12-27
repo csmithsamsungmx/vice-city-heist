@@ -1439,6 +1439,7 @@ export default function App() {
   });
   const [adminGrantStoreId, setAdminGrantStoreId] = useState(region.fleet[0]?.id || 'WA-01');
   const [adminToast, setAdminToast] = useState('');
+  const [adminDashboardFilter, setAdminDashboardFilter] = useState('all');
 
   const triggerEasterToast = (msg) => {
     setEasterToast(msg);
@@ -2298,6 +2299,78 @@ export default function App() {
       ...prev,
       [weekNum]: { ...prev[weekNum], [field]: value }
     }));
+  };
+
+  // --- TM Dashboard Stats (Private to unlocked TM Admin Console) ---
+  const tmDashboardStats = useMemo(() => {
+    const currentWeek = getWeekKey();
+    const totalStores = enrichedStores.length;
+    const eligibleCount = enrichedStores.filter((s) => s.cutInReached).length;
+    const goldCount = enrichedStores.filter((s) => s.stretchReached).length;
+    const checkedInCount = enrichedStores.filter(
+      (s) => (weeklyCheckIns[s.id]?.lastWeek || '') === currentWeek
+    ).length;
+    const totalCurrentUnits = enrichedStores.reduce((sum, s) => sum + s.currentUnits, 0);
+    const totalFullUnits = enrichedStores.reduce((sum, s) => sum + s.fullUnits, 0);
+    const overallPct =
+      totalFullUnits > 0 ? Math.round((totalCurrentUnits / totalFullUnits) * 1000) / 10 : 0;
+
+    return {
+      currentWeek,
+      totalStores,
+      eligibleCount,
+      goldCount,
+      checkedInCount,
+      totalCurrentUnits,
+      totalFullUnits,
+      overallPct
+    };
+  }, [enrichedStores, weeklyCheckIns]);
+
+  const filteredDashboardStores = useMemo(() => {
+    const currentWeek = getWeekKey();
+    return [...rankedStores].filter((s) => {
+      if (adminDashboardFilter === 'below-cutin') return !s.cutInReached;
+      if (adminDashboardFilter === 'no-checkin') {
+        return (weeklyCheckIns[s.id]?.lastWeek || '') !== currentWeek;
+      }
+      if (adminDashboardFilter === 'gold') return s.stretchReached;
+      return true;
+    });
+  }, [rankedStores, adminDashboardFilter, weeklyCheckIns]);
+
+  const handleCopyHuddleSummary = () => {
+    const currentWeek = getWeekKey();
+    const belowCutIn = rankedStores.filter((s) => !s.cutInReached).map((s) => s.name);
+    const noCheckIn = rankedStores
+      .filter((s) => (weeklyCheckIns[s.id]?.lastWeek || '') !== currentWeek)
+      .map((s) => s.name);
+
+    const summary = [
+      `VICE CITY HUSTLE — ${region.code} TM SNAPSHOT (${currentWeek})`,
+      `• State Units: ${tmDashboardStats.totalCurrentUnits} / ${tmDashboardStats.totalFullUnits} (${tmDashboardStats.overallPct}%)`,
+      `• FYF Eligible (Past Cut-In): ${tmDashboardStats.eligibleCount}/${tmDashboardStats.totalStores}`,
+      `• Checked In This Week: ${tmDashboardStats.checkedInCount}/${tmDashboardStats.totalStores}`,
+      `• 120% Gold Crews: ${tmDashboardStats.goldCount}`,
+      belowCutIn.length ? `• Needs Cut-In Nudge: ${belowCutIn.join(', ')}` : '• All stores past Cut-In!',
+      noCheckIn.length ? `• Missing Weekly Check-In: ${noCheckIn.join(', ')}` : '• 100% Weekly Check-In!'
+    ].join('\n');
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(summary)
+        .then(() => {
+          soundEngine.play('ui/confirm');
+          triggerAdminToast('HUDDLE SUMMARY COPIED TO CLIPBOARD!');
+        })
+        .catch(() => {
+          soundEngine.play('ui/error');
+          triggerAdminToast('UNABLE TO ACCESS CLIPBOARD');
+        });
+    } else {
+      soundEngine.play('ui/confirm');
+      triggerAdminToast('SUMMARY READY (CLIPBOARD UNAVAILABLE)');
+    }
   };
 
   // ============================================================================
@@ -3536,32 +3609,152 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="bg-[#180a2e]/95 border border-white/15 rounded-2xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-vice text-lg text-[#00f0ff] tracking-wider">
-                      TERRITORY SWITCHER (SILOED)
-                    </span>
+                {/* TM Territory Overview Dashboard (Private to TM Admin) */}
+                <div className="bg-[#180a2e]/95 border border-[#00f0ff]/45 rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-vice text-lg text-[#00f0ff] tracking-wider block leading-none">
+                        {region.code} TERRITORY DASHBOARD
+                      </span>
+                      <span className="text-[10px] text-purple-300/75 font-semibold">
+                        Private unit totals &amp; weekly check-in health
+                      </span>
+                    </div>
                     <button
-                      onClick={() => setAdminUnlocked(false)}
-                      className="text-[10px] font-bold text-purple-300 hover:text-white cursor-pointer"
+                      onClick={handleCopyHuddleSummary}
+                      className="px-2.5 py-1.5 rounded-xl bg-[#ffcc00] text-[#120822] font-vice text-sm tracking-wider cursor-pointer hover:brightness-110 transition shrink-0"
                     >
-                      Lock Console
+                      COPY SUMMARY
                     </button>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {['WA', 'SA', 'NT'].map((code) => (
+
+                  {/* Top KPI Strip */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div className="bg-[#120822] border border-white/10 rounded-xl p-2">
+                      <div className="text-[9px] font-bold text-purple-300/75 uppercase">
+                        State Units
+                      </div>
+                      <div className="font-vice text-xl text-[#00f0ff] leading-tight">
+                        {tmDashboardStats.totalCurrentUnits}/{tmDashboardStats.totalFullUnits}
+                      </div>
+                      <div className="text-[9px] font-extrabold text-white/90">
+                        {tmDashboardStats.overallPct}%
+                      </div>
+                    </div>
+                    <div className="bg-[#120822] border border-white/10 rounded-xl p-2">
+                      <div className="text-[9px] font-bold text-purple-300/75 uppercase">
+                        Eligible
+                      </div>
+                      <div className="font-vice text-xl text-[#ffcc00] leading-tight">
+                        {tmDashboardStats.eligibleCount}/{tmDashboardStats.totalStores}
+                      </div>
+                      <div className="text-[9px] text-purple-300/70">PAST CUT-IN</div>
+                    </div>
+                    <div className="bg-[#120822] border border-white/10 rounded-xl p-2">
+                      <div className="text-[9px] font-bold text-purple-300/75 uppercase">
+                        Checked In
+                      </div>
+                      <div className="font-vice text-xl text-[#4ade80] leading-tight">
+                        {tmDashboardStats.checkedInCount}/{tmDashboardStats.totalStores}
+                      </div>
+                      <div className="text-[9px] text-purple-300/70">THIS WEEK</div>
+                    </div>
+                    <div className="bg-[#120822] border border-white/10 rounded-xl p-2">
+                      <div className="text-[9px] font-bold text-purple-300/75 uppercase">
+                        120% Gold
+                      </div>
+                      <div className="font-vice text-xl text-[#ff85b8] leading-tight">
+                        {tmDashboardStats.goldCount}
+                      </div>
+                      <div className="text-[9px] text-purple-300/70">OVER-PERF</div>
+                    </div>
+                  </div>
+
+                  {/* Quick Filter Pills */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: 'all', label: 'ALL' },
+                      { id: 'below-cutin', label: 'BELOW CUT-IN' },
+                      { id: 'no-checkin', label: 'NO CHECK-IN' },
+                      { id: 'gold', label: '120% GOLD' }
+                    ].map((pill) => (
                       <button
-                        key={code}
-                        onClick={() => handleSwitchRegion(code)}
-                        className={`py-2.5 rounded-xl font-vice text-lg tracking-wider border transition cursor-pointer ${
-                          regionCode === code
-                            ? 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#ffcc00]'
-                            : 'bg-black/30 border-white/10 text-purple-200 hover:border-white/30'
+                        key={pill.id}
+                        onClick={() => {
+                          soundEngine.play('ui/tap');
+                          setAdminDashboardFilter(pill.id);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold tracking-wide border transition cursor-pointer ${
+                          adminDashboardFilter === pill.id
+                            ? 'bg-[#00f0ff]/20 border-[#00f0ff] text-[#00f0ff]'
+                            : 'bg-black/30 border-white/10 text-purple-200/80 hover:border-white/30'
                         }`}
                       >
-                        {code} ({REGION_CONFIGS[code].fleet.length})
+                        {pill.label}
                       </button>
                     ))}
+                  </div>
+
+                  {/* Store Health List */}
+                  <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                    {filteredDashboardStores.length === 0 ? (
+                      <div className="text-center text-xs text-purple-300/70 py-4 bg-[#120822] rounded-xl border border-white/10">
+                        No stores match this filter.
+                      </div>
+                    ) : (
+                      filteredDashboardStores.map((store) => {
+                        const checkedInThisWeek =
+                          (weeklyCheckIns[store.id]?.lastWeek || '') ===
+                          tmDashboardStats.currentWeek;
+                        const streak = weeklyCheckIns[store.id]?.streak || 0;
+                        return (
+                          <div
+                            key={store.id}
+                            className="bg-[#120822] border border-white/10 rounded-xl px-3 py-2 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-bold text-xs text-white truncate">
+                                  {store.name}
+                                </span>
+                                {store.stretchReached && (
+                                  <span className="text-[8px] font-extrabold px-1 py-0.2 rounded bg-[#ffcc00] text-[#120822]">
+                                    GOLD
+                                  </span>
+                                )}
+                                {!store.cutInReached && (
+                                  <span className="text-[8px] font-extrabold px-1 py-0.2 rounded bg-[#ff2a85]/25 text-[#ff85b8] border border-[#ff2a85]/50">
+                                    CUT-IN
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[10px] text-purple-300/75 mt-0.5 flex items-center gap-2">
+                                <span>
+                                  {store.currentUnits}/{store.fullUnits}u (Min {store.cutInUnits}u)
+                                </span>
+                                <span
+                                  className={
+                                    checkedInThisWeek
+                                      ? 'text-[#4ade80] font-bold'
+                                      : 'text-purple-400/70'
+                                  }
+                                >
+                                  {checkedInThisWeek ? `✓ Wk (${streak})` : '— No check-in'}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="font-vice text-lg text-[#ffcc00] leading-none">
+                                {store.pct}%
+                              </div>
+                              <div className="text-[9px] font-bold text-[#00f0ff]">
+                                {store.availableCharges} NITRO
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
                 </div>
 
